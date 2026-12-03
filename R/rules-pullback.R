@@ -433,6 +433,17 @@ prim_sum[["pullback"]] <- rule_pullback(function(inputs, outputs, grads, params,
   )
 })
 
+# The elements of `x` that attain its extremum `y` along the reduced `axes`, the
+# result of `prim_max()` or `prim_min()`: `mask`, an array of data type `dtype`
+# and the shape of `x` that is 1 at them, and `count`, the number of them, at
+# the shape of `y`. They share the derivative of the extremum equally. `baxes`
+# are the axes of `x` that `y` broadcasts back along.
+extremum_selection <- function(x, y, axes, drop, dtype) {
+  baxes <- reduction_broadcast_axes(x, y, axes, drop)
+  mask <- prim_convert(prim_eq(x, prim_broadcast_in_axes(y, shape(x), baxes)), dtype = dtype)
+  list(mask = mask, count = prim_sum(mask, axes = axes, drop = drop), baxes = baxes)
+}
+
 prim_max[["pullback"]] <- prim_min[["pullback"]] <- rule_pullback(function(
   inputs,
   outputs,
@@ -440,26 +451,15 @@ prim_max[["pullback"]] <- prim_min[["pullback"]] <- rule_pullback(function(
   params,
   required
 ) {
-  axes <- params$axes
-  drop <- params$drop
   x <- inputs[[1L]]
   grad <- grads[[1L]]
 
   list(
     if (required[[1L]]) {
-      baxes <- reduction_broadcast_axes(x, grad, axes, drop)
-
-      y <- outputs[[1L]]
-      y_bc <- prim_broadcast_in_axes(y, shape(x), baxes)
-
-      grad_bc <- prim_broadcast_in_axes(grad, shape(x), baxes)
-      mask <- prim_eq(x, y_bc)
-      mask_f <- prim_convert(mask, dtype = dtype(grad_bc))
-
-      count <- prim_sum(mask_f, axes = axes, drop = drop)
-      count_bc <- prim_broadcast_in_axes(count, shape(x), baxes)
-
-      prim_div(prim_mul(grad_bc, mask_f), count_bc)
+      sel <- extremum_selection(x, outputs[[1L]], params$axes, params$drop, dtype(grad))
+      grad_bc <- prim_broadcast_in_axes(grad, shape(x), sel$baxes)
+      count_bc <- prim_broadcast_in_axes(sel$count, shape(x), sel$baxes)
+      prim_div(prim_mul(grad_bc, sel$mask), count_bc)
     }
   )
 })
@@ -595,7 +595,9 @@ prim_scan[["pullback"]] <- rule_pullback(forward = function(inputs, params, requ
   n_out <- length(body$outputs) - n_carry
   caps <- inputs[cap_idx]
 
-  carry_needed <- which(scan_carry_requires(body, required, carry_idx))
+  # A carry slot that no gradient reaches, such as a random state or a
+  # counter, is neither differentiated nor has to be.
+  carry_needed <- which(carry_closure(body, required[carry_idx], required[-carry_idx], graph_requiring_outputs))
   xs_needed <- xs_idx[required[xs_idx]]
   cap_needed <- cap_idx[required[cap_idx]]
   vjp <- split_vjp(body, c(carry_needed, xs_needed, cap_needed))
@@ -724,32 +726,6 @@ prim_scan[["pullback"]] <- rule_pullback(forward = function(inputs, params, requ
     }
   )
 })
-
-# Which carry slots of a scan carry a gradient: a slot does if its `init`
-# requires one, or if the body makes it depend on something that does -- a
-# required `xs` or capture, or another such slot. The set only grows, so this
-# reaches its fixed point within `n_carry` rounds. A slot outside it, such as
-# a random state or a counter, is neither differentiated nor has to be.
-scan_carry_requires <- function(body, required, carry_idx) {
-  seeds <- required
-  repeat {
-    seed <- hashtab()
-    for (k in seq_along(body$inputs)) {
-      seed[[body$inputs[[k]]]] <- seeds[[k]]
-    }
-    env <- propagate_requirements(body, seed)
-    out_req <- vapply(
-      body$outputs[carry_idx],
-      function(out) !is_graph_literal(out) && isTRUE(env[[out]]),
-      logical(1L)
-    )
-    grown <- seeds[carry_idx] | out_req
-    if (identical(grown, seeds[carry_idx])) {
-      return(grown)
-    }
-    seeds[carry_idx] <- grown
-  }
-}
 
 # The pullback rule replaces the forward pass of the call, where it is known
 # which entries of `args` require a gradient. Without `forward`, the call is
@@ -1280,6 +1256,47 @@ prim_sort[["pullback"]] <- rule_pullback(forward = function(inputs, params, requ
   )
 })
 
+# The values of `x` at the positions along `axis` that `indices` gives, an
+# integer array of `x`'s shape except along `axis`: element `[..., j, ...]` of
+# the result is `x[..., indices[..., j, ...], ...]`, where the other axes are
+# batch axes.
+take_along_axis <- function(x, indices, axis) {
+  rank <- naxes(x)
+  batching <- seq_len(rank)[-axis]
+  prim_gather(
+    x = x,
+    start_indices = indices,
+    slice_sizes = rep(1L, rank),
+    offset_axes = integer(0L),
+    collapsed_slice_axes = axis,
+    x_batching_axes = batching,
+    start_indices_batching_axes = batching,
+    start_index_map = axis,
+    index_vector_axis = rank + 1L
+  )
+}
+
+# Scatters `update` into `x` at the positions along `axis` that `indices`
+# gives, an integer array of the shape of `update`, as `take_along_axis()`
+# reads them, combining with `update_fn`.
+put_along_axis <- function(x, indices, update, axis, unique_indices, update_fn = "replace") {
+  rank <- naxes(x)
+  batching <- seq_len(rank)[-axis]
+  prim_scatter(
+    x = x,
+    scatter_indices = indices,
+    update = update,
+    update_window_axes = integer(0L),
+    inserted_window_axes = axis,
+    x_batching_axes = batching,
+    scatter_indices_batching_axes = batching,
+    scatter_axes_to_x_axes = axis,
+    index_vector_axis = rank + 1L,
+    unique_indices = unique_indices,
+    update_fn = update_fn
+  )
+}
+
 # top_k pullback: scatter the values gradient at the forward indices into a
 # zero buffer of the input shape. Using the actual forward indices (rather
 # than recomputing a permutation) is correct by construction even when
@@ -1299,32 +1316,8 @@ prim_top_k[["pullback"]] <- rule_pullback(forward = function(inputs, params, req
         return(list(NULL))
       }
       grad_values <- grads[[1L]]
-      full_shape <- shape(x)
-      rank <- length(full_shape)
-      batching <- seq_len(rank - 1L) + 1L
-
-      zero_input <- prim_fill(
-        0L,
-        dtype = dtype(grad_values),
-        shape = full_shape
-      )
-
-      # All axes are iteration axes and we have a single index vector axis that
-      # indicates the position to write to (in axis 1 of the input)
-      list(prim_scatter(
-        x = zero_input,
-        # index vectors selecting positions along axis 1 of `x`
-        scatter_indices = indices,
-        update = grad_values,
-        update_window_axes = integer(0L),
-        inserted_window_axes = 1L,
-        x_batching_axes = batching,
-        scatter_indices_batching_axes = batching,
-        scatter_axes_to_x_axes = 1L,
-        # we sort along a single axis -> all axes are iteration axes
-        index_vector_axis = rank + 1L,
-        unique_indices = TRUE
-      ))
+      zero_input <- prim_fill(0L, dtype = dtype(grad_values), shape = shape(x))
+      list(put_along_axis(zero_input, indices, grad_values, axis = 1L, unique_indices = TRUE))
     }
   )
 })
@@ -1353,66 +1346,65 @@ prim_concatenate[["pullback"]] <- rule_pullback(function(inputs, outputs, grads,
 })
 
 
+# The product of the elements of `x` along the reduced `axes` other than each
+# one, at the shape of `x`: the derivative of `prim_prod(x, axes)` with respect
+# to that element.
+prod_of_others <- function(x, axes) {
+  s <- shape(x)
+  reduced_size <- as.integer(prod(s[axes]))
+  if (reduced_size <= 1L) {
+    return(ones_like(x))
+  }
+  # Move reduced axes to the end and collapse them, so the safe formula
+  # below operates along a single trailing axis.
+  non_reduced <- without(seq_along(s), axes)
+  perm <- c(non_reduced, axes)
+  collapsed_shape <- c(s[non_reduced], reduced_size)
+  rank <- length(collapsed_shape)
+  operand_c <- prim_reshape(prim_transpose(x, perm), collapsed_shape)
+
+  # PyTorch's prod_safe_zeros_backward: the product of all *other* elements
+  # at position k along the reduced axis is decomposed as (exclusive cumprod
+  # left) * (exclusive cumprod right). No division, smooth in the inputs, hence
+  # safe at zeros and twice-differentiable.
+  n <- reduced_size
+  ones_shape <- collapsed_shape
+  ones_shape[rank] <- 1L
+  ones <- prim_fill(1L, dtype = dtype(x), shape = ones_shape)
+  full_strides <- rep(1L, rank)
+
+  starts_n <- rep(1L, rank)
+  limits_n <- collapsed_shape
+  limits_n[rank] <- n - 1L
+  narrow_n <- prim_static_slice(operand_c, starts_n, limits_n, full_strides)
+  exclusive_normal <- prim_cumprod(
+    prim_concatenate(ones, narrow_n, axis = rank),
+    axis = rank
+  )
+
+  starts_r <- rep(1L, rank)
+  starts_r[rank] <- 2L
+  narrow_r <- prim_rev(
+    prim_static_slice(operand_c, starts_r, collapsed_shape, full_strides),
+    axes = rank
+  )
+  exclusive_reverse <- prim_rev(
+    prim_cumprod(prim_concatenate(ones, narrow_r, axis = rank), axis = rank),
+    axes = rank
+  )
+
+  others <- prim_mul(exclusive_normal, exclusive_reverse)
+  prim_transpose(prim_reshape(others, s[perm]), order(perm))
+}
+
 prim_prod[["pullback"]] <- rule_pullback(function(inputs, outputs, grads, params, required) {
   if (!required[[1L]]) {
     return(list(NULL))
   }
-  axes <- params$axes
-  drop <- params$drop
   x <- inputs[[1L]]
   grad <- grads[[1L]]
-
-  # Move reduced axes to the end and collapse them, so the safe formula
-  # below operates along a single trailing axis.
-  s <- shape(x)
-  non_reduced <- without(seq_along(s), axes)
-  perm <- c(non_reduced, axes)
-  reduced_size <- as.integer(prod(s[axes]))
-  collapsed_shape <- c(s[non_reduced], reduced_size)
-  rank <- length(collapsed_shape)
-
-  operand_c <- prim_reshape(prim_transpose(x, perm), collapsed_shape)
-  grad_squeezed <- if (drop) grad else prim_reshape(grad, s[non_reduced])
-  grad_bc <- prim_broadcast_in_axes(grad_squeezed, collapsed_shape, seq_len(rank - 1L))
-
-  out_c <- if (reduced_size <= 1L) {
-    grad_bc
-  } else {
-    # PyTorch's prod_safe_zeros_backward: the gradient at position k along the
-    # reduced axis is the product of all *other* elements along that axis,
-    # decomposed as (exclusive cumprod left) * (exclusive cumprod right). No
-    # division, smooth in the inputs, hence safe at zeros and twice-differentiable.
-    n <- reduced_size
-    ones_shape <- collapsed_shape
-    ones_shape[rank] <- 1L
-    ones <- prim_fill(1L, dtype = dtype(x), shape = ones_shape)
-    full_strides <- rep(1L, rank)
-
-    starts_n <- rep(1L, rank)
-    limits_n <- collapsed_shape
-    limits_n[rank] <- n - 1L
-    narrow_n <- prim_static_slice(operand_c, starts_n, limits_n, full_strides)
-    exclusive_normal <- prim_cumprod(
-      prim_concatenate(ones, narrow_n, axis = rank),
-      axis = rank
-    )
-
-    starts_r <- rep(1L, rank)
-    starts_r[rank] <- 2L
-    narrow_r <- prim_rev(
-      prim_static_slice(operand_c, starts_r, collapsed_shape, full_strides),
-      axes = rank
-    )
-    exclusive_reverse <- prim_rev(
-      prim_cumprod(prim_concatenate(ones, narrow_r, axis = rank), axis = rank),
-      axes = rank
-    )
-
-    prim_mul(grad_bc, prim_mul(exclusive_normal, exclusive_reverse))
-  }
-
-  out <- prim_transpose(prim_reshape(out_c, s[perm]), order(perm))
-  list(out)
+  grad_bc <- prim_broadcast_in_axes(grad, shape(x), reduction_broadcast_axes(x, grad, params$axes, params$drop))
+  list(prim_mul(grad_bc, prod_of_others(x, params$axes)))
 })
 
 # cumulative (scan) pullback rules ---------------------------------------------
@@ -1433,23 +1425,12 @@ prim_cumsum[["pullback"]] <- rule_pullback(function(inputs, outputs, grads, para
   if (!required[[1L]]) {
     return(list(NULL))
   }
-  axis <- params$axis
   x <- inputs[[1L]]
-  indices <- outputs[[2L]]
-  grad <- grads[[1L]]
-  rank <- naxes(x)
-
-  batching <- seq_len(rank)[-axis]
-  list(prim_scatter(
-    x = zeros_like(x),
-    scatter_indices = indices,
-    update = grad,
-    update_window_axes = integer(0L),
-    inserted_window_axes = axis,
-    x_batching_axes = batching,
-    scatter_indices_batching_axes = batching,
-    scatter_axes_to_x_axes = axis,
-    index_vector_axis = rank + 1L,
+  list(put_along_axis(
+    zeros_like(x),
+    outputs[[2L]],
+    grads[[1L]],
+    axis = params$axis,
     unique_indices = FALSE,
     update_fn = "add"
   ))
@@ -1611,95 +1592,100 @@ scatter_update_in_bounds <- function(
   prim_broadcast_in_axes(in_bounds, update_shape, scatter_axes)
 }
 
-prim_scatter[["pullback"]] <- rule_pullback(function(inputs, outputs, grads, params, required) {
-  update_window_axes <- params$update_window_axes
-  inserted_window_axes <- params$inserted_window_axes
-  x_batching_axes <- params$x_batching_axes
-  scatter_indices_batching_axes <- params$scatter_indices_batching_axes
-  scatter_axes_to_x_axes <- params$scatter_axes_to_x_axes
-  index_vector_axis <- params$index_vector_axis
-  indices_are_sorted <- params$indices_are_sorted
-  unique_indices <- params$unique_indices
-
-  x <- inputs[[1L]]
-  scatter_indices <- inputs[[2L]]
-  update <- inputs[[3L]]
-  grad <- grads[[1L]]
-
-  # Only an update function given by name is differentiated: what a function
-  # computes is not looked into.
+# The name of the `update_fn` of a call of `prim_scatter()` with `params`, whose
+# derivative `what` ("gradient" or "pushforward") is taken, with respect to
+# `update` if `wrt_update`. Only an update function given by name is
+# differentiated: what a function computes is not looked into.
+scatter_derivative_kind <- function(params, wrt_update, what) {
   kind <- params$update_op
   if (is.null(kind)) {
     cli_abort(c(
-      "The gradient of {.fn prim_scatter} is not implemented for an {.arg update_fn} that is a function.",
+      "The {what} of {.fn prim_scatter} is not implemented for an {.arg update_fn} that is a function.",
       i = "Pass {.arg update_fn} by name instead: {.or {.val {names(scatter_update_fns)}}}."
     ))
   }
-  if (kind == "mul" && required[[3L]] && !unique_indices) {
+  if (kind == "mul" && wrt_update && !params$unique_indices) {
     cli_abort(c(
-      "The gradient of a multiplying {.fn prim_scatter} with respect to {.arg update} needs {.code unique_indices = TRUE}.",
-      i = "With repeated indices, the gradient of one update depends on every other update to its position."
+      "The {what} of a multiplying {.fn prim_scatter} with respect to {.arg update} needs {.code unique_indices = TRUE}.",
+      i = "With repeated indices, the derivative with respect to one update depends on every other update to its position."
     ))
   }
+  kind
+}
 
-  update_shape <- shape(update)
-  x_shape <- shape(x)
-
+# The positions a call of `prim_scatter()` with `params` and `scatter_indices`
+# writes an update of shape `update_shape` to, in an `x` of shape `x_shape`:
+# * `scatter_at(x, update, update_fn, unique_indices)` scatters another
+#   `update` into another `x` there,
+# * `gather_at(x, unique_indices)` gathers the values of another `x` there, at
+#   the shape of the update,
+# * `update_in_bounds()` says which elements of the update land in `x` (see
+#   `scatter_update_in_bounds()`).
+scatter_positions <- function(params, scatter_indices, update_shape, x_shape) {
   slice_sizes <- scatter_to_gather_slice_sizes(
     update_shape = update_shape,
     x_shape = x_shape,
-    update_window_axes = update_window_axes,
-    inserted_window_axes = inserted_window_axes,
-    x_batching_axes = x_batching_axes
+    update_window_axes = params$update_window_axes,
+    inserted_window_axes = params$inserted_window_axes,
+    x_batching_axes = params$x_batching_axes
   )
+  list(
+    scatter_at = function(x, update, update_fn, unique_indices = params$unique_indices) {
+      prim_scatter(
+        x = x,
+        scatter_indices = scatter_indices,
+        update = update,
+        update_window_axes = params$update_window_axes,
+        inserted_window_axes = params$inserted_window_axes,
+        x_batching_axes = params$x_batching_axes,
+        scatter_indices_batching_axes = params$scatter_indices_batching_axes,
+        scatter_axes_to_x_axes = params$scatter_axes_to_x_axes,
+        index_vector_axis = params$index_vector_axis,
+        indices_are_sorted = params$indices_are_sorted,
+        unique_indices = unique_indices,
+        update_fn = update_fn
+      )
+    },
+    gather_at = function(x, unique_indices = params$unique_indices) {
+      prim_gather(
+        x = x,
+        start_indices = scatter_indices,
+        slice_sizes = slice_sizes,
+        offset_axes = params$update_window_axes,
+        collapsed_slice_axes = params$inserted_window_axes,
+        x_batching_axes = params$x_batching_axes,
+        start_indices_batching_axes = params$scatter_indices_batching_axes,
+        start_index_map = params$scatter_axes_to_x_axes,
+        index_vector_axis = params$index_vector_axis,
+        indices_are_sorted = params$indices_are_sorted,
+        unique_indices = unique_indices
+      )
+    },
+    update_in_bounds = function() {
+      scatter_update_in_bounds(
+        scatter_indices = scatter_indices,
+        update_shape = update_shape,
+        x_shape = x_shape,
+        slice_sizes = slice_sizes,
+        update_window_axes = params$update_window_axes,
+        scatter_axes_to_x_axes = params$scatter_axes_to_x_axes,
+        index_vector_axis = params$index_vector_axis
+      )
+    }
+  )
+}
 
-  # Scatter into and gather from `x` at the forward scatter's positions.
-  scatter_at <- function(x, update, update_fn, unique_indices = params$unique_indices) {
-    prim_scatter(
-      x = x,
-      scatter_indices = scatter_indices,
-      update = update,
-      update_window_axes = update_window_axes,
-      inserted_window_axes = inserted_window_axes,
-      x_batching_axes = x_batching_axes,
-      scatter_indices_batching_axes = scatter_indices_batching_axes,
-      scatter_axes_to_x_axes = scatter_axes_to_x_axes,
-      index_vector_axis = index_vector_axis,
-      indices_are_sorted = indices_are_sorted,
-      unique_indices = unique_indices,
-      update_fn = update_fn
-    )
-  }
-  gather_at <- function(x, unique_indices = params$unique_indices) {
-    prim_gather(
-      x = x,
-      start_indices = scatter_indices,
-      slice_sizes = slice_sizes,
-      offset_axes = update_window_axes,
-      collapsed_slice_axes = inserted_window_axes,
-      x_batching_axes = x_batching_axes,
-      start_indices_batching_axes = scatter_indices_batching_axes,
-      start_index_map = scatter_axes_to_x_axes,
-      index_vector_axis = index_vector_axis,
-      indices_are_sorted = indices_are_sorted,
-      unique_indices = unique_indices
-    )
-  }
+prim_scatter[["pullback"]] <- rule_pullback(function(inputs, outputs, grads, params, required) {
+  x <- inputs[[1L]]
+  update <- inputs[[3L]]
+  grad <- grads[[1L]]
+
+  kind <- scatter_derivative_kind(params, required[[3L]], "gradient")
+  at <- scatter_positions(params, inputs[[2L]], shape(update), shape(x))
   # A gather clamps an out-of-bounds index into `x`, but the forward scatter
   # dropped that update, so its gradient is zero.
-  update_in_bounds <- function() {
-    scatter_update_in_bounds(
-      scatter_indices = scatter_indices,
-      update_shape = update_shape,
-      x_shape = x_shape,
-      slice_sizes = slice_sizes,
-      update_window_axes = update_window_axes,
-      scatter_axes_to_x_axes = scatter_axes_to_x_axes,
-      index_vector_axis = index_vector_axis
-    )
-  }
   in_bounds_only <- function(update_grad) {
-    prim_ifelse(update_in_bounds(), update_grad, 0)
+    prim_ifelse(at$update_in_bounds(), update_grad, 0)
   }
 
   grad_x <- NULL
@@ -1710,13 +1696,14 @@ prim_scatter[["pullback"]] <- rule_pullback(function(inputs, outputs, grads, par
       # `x` keeps the gradient where no update overwrote it. Scattering zeros
       # is idempotent, so this holds for repeated indices too.
       if (required[[1L]]) {
-        grad_x <- scatter_at(grad, zeros_like(update), "replace")
+        grad_x <- at$scatter_at(grad, zeros_like(update), "replace")
       }
       if (required[[3L]]) {
-        grad_update <- if (unique_indices) {
-          in_bounds_only(gather_at(grad))
+        grad_update <- if (params$unique_indices) {
+          in_bounds_only(at$gather_at(grad))
         } else {
-          scatter_replace_winners_grad(grad, update_shape, update_window_axes, x_shape, scatter_at, gather_at)
+          winners <- scatter_replace_winners(at, shape(update), params$update_window_axes, shape(x))
+          prim_ifelse(winners, at$gather_at(grad, FALSE), 0)
         }
       }
     },
@@ -1727,50 +1714,44 @@ prim_scatter[["pullback"]] <- rule_pullback(function(inputs, outputs, grads, par
         grad_x <- grad
       }
       if (required[[3L]]) {
-        grad_update <- in_bounds_only(gather_at(grad))
+        grad_update <- in_bounds_only(at$gather_at(grad))
         if (kind == "sub") grad_update <- prim_negate(grad_update)
       }
     },
     mul = {
       # result = x * (product of the updates to the position)
       if (required[[1L]]) {
-        grad_x <- prim_mul(grad, scatter_at(ones_like(x), update, "mul"))
+        grad_x <- prim_mul(grad, at$scatter_at(ones_like(x), update, "mul"))
       }
       if (required[[3L]]) {
         # unique indices: result = x * update at the update's position
-        grad_update <- in_bounds_only(gather_at(prim_mul(grad, x)))
+        grad_update <- in_bounds_only(at$gather_at(prim_mul(grad, x)))
       }
     },
     max = ,
     min = {
-      # The gradient goes to the values the result equals -- `x` and every
-      # update that ties with it share it equally, as for prim_pmax() and
-      # prim_max().
-      out <- outputs[[1L]]
-      grad_dtype <- dtype(grad)
-      retained <- prim_convert(prim_eq(x, out), dtype = grad_dtype)
-      won <- prim_and(prim_eq(update, gather_at(out)), update_in_bounds())
-      won <- prim_convert(won, dtype = grad_dtype)
-      n_winners <- prim_add(retained, scatter_at(zeros(grad_dtype, x_shape), won, "add"))
-      grad_share <- prim_div(grad, n_winners)
+      w <- scatter_extremum_winners(x, update, outputs[[1L]], at, dtype(grad))
+      grad_share <- prim_div(grad, w$count)
       if (required[[1L]]) {
-        grad_x <- prim_mul(grad_share, retained)
+        grad_x <- prim_mul(grad_share, w$retained)
       }
-      if (required[[3L]]) grad_update <- prim_mul(won, gather_at(grad_share))
+      if (required[[3L]]) grad_update <- prim_mul(w$won, at$gather_at(grad_share))
     }
   )
 
   list(
     grad_x,
     # The indices are not differentiable.
-    if (required[[2L]]) zeros_like(scatter_indices),
+    if (required[[2L]]) zeros_like(inputs[[2L]]),
     grad_update
   )
 })
 
-# The gradient of the updates of a replacing scatter whose indices may repeat.
-# XLA does not say which update wins a position, so we use the ID trick from
-# JAX's scatter JVP:
+# Which updates of a replacing scatter whose indices may repeat are the ones
+# written, as a boolean array of the shape `update_shape` of the updates, given
+# the positions `at` of the scatter (see `scatter_positions()`). XLA does not
+# say which update wins a position, so we use the ID trick from JAX's scatter
+# JVP:
 # https://github.com/jax-ml/jax/blob/ecd3795959e91c3c28cec8696f4c82f2a28bc086/jax/_src/lax/slicing.py
 # Example: (x has shape (2,)) x[c(1, 1)] <- c(2, 3) --> we don't know whether 2
 # or 3 was assigned to position 1.
@@ -1778,10 +1759,8 @@ prim_scatter[["pullback"]] <- rule_pullback(function(inputs, outputs, grads, par
 # 2. Assign unique indices x[c(1, 1)] <- c(1, 2)
 # 3. gather the winners: x[c(1, 1)], which e.g. gives c(2, 2)
 # 4. Compare c(1, 2) == c(2, 2) = c(FALSE, TRUE) -> second one wins
-# 5. Mask out the losers; grad[1] <- 0
-# An update the forward scatter dropped as out of bounds never wins, so it gets
-# no gradient either.
-scatter_replace_winners_grad <- function(grad, update_shape, update_window_axes, x_shape, scatter_at, gather_at) {
+# An update the forward scatter dropped as out of bounds never wins.
+scatter_replace_winners <- function(at, update_shape, update_window_axes, x_shape) {
   # a) Create unique positive IDs for each update "batch" position
   ids_shape <- update_shape
   ids_shape[update_window_axes] <- 1L
@@ -1791,15 +1770,25 @@ scatter_replace_winners_grad <- function(grad, update_shape, update_window_axes,
   update_ids <- prim_broadcast_in_axes(update_ids, update_shape, seq_along(update_shape))
 
   # b) Scatter IDs to see which update "wins" at each position
-  scattered_ids <- scatter_at(prim_fill(0L, dtype = id_dtype, shape = x_shape), update_ids, "replace", FALSE)
+  scattered_ids <- at$scatter_at(prim_fill(0L, dtype = id_dtype, shape = x_shape), update_ids, "replace", FALSE)
 
-  # c) Gather scattered IDs back to update positions
-  gathered_ids <- gather_at(scattered_ids, FALSE)
+  # c) Gather scattered IDs back to update positions: an update wins where it
+  # finds its own ID
+  prim_eq(update_ids, at$gather_at(scattered_ids, FALSE))
+}
 
-  # d) Gather gradient and mask: only winning updates get gradient
-  grad_at_positions <- gather_at(grad, FALSE)
-  mask <- prim_eq(update_ids, gathered_ids)
-  prim_ifelse(mask, grad_at_positions, 0)
+# Which of `x` and the updates of a scatter with `update_fn` "max" or "min"
+# attain its result `out`, given the positions `at` of the scatter (see
+# `scatter_positions()`), as arrays of data type `dtype`: `retained`, of the
+# shape of `x`, is 1 where `x` does, `won`, of the shape of the updates, is 1
+# at an update that does, and `count` is how many do at each position of `x`.
+# They share the derivative of the result equally, as for `prim_pmax()` and
+# `prim_max()`.
+scatter_extremum_winners <- function(x, update, out, at, dtype) {
+  retained <- prim_convert(prim_eq(x, out), dtype = dtype)
+  won <- prim_convert(prim_and(prim_eq(update, at$gather_at(out)), at$update_in_bounds()), dtype = dtype)
+  count <- prim_add(retained, at$scatter_at(zeros(dtype, shape(x)), won, "add"))
+  list(retained = retained, won = won, count = count)
 }
 
 # The masks below are of the shape `shape` of a batch of square matrices: the
@@ -1816,6 +1805,106 @@ triangular_mask <- function(shape, lower, unit_diagonal) {
   } else {
     mask
   }
+}
+
+# The lower triangle of the batch of matrices `x` if `lower`, else its upper
+# triangle, without the diagonal if `unit_diagonal`, with the other entries
+# zeroed: the entries a triangular solve with `lower` and `unit_diagonal` reads.
+keep_triangle <- function(x, lower, unit_diagonal) {
+  prim_ifelse(triangular_mask(shape(x), lower, unit_diagonal), x, 0)
+}
+
+# The helpers below take batches of matrices the same way, and are shared by
+# the pullback and pushforward rules of the decompositions.
+
+# The symmetric part `(x + t(x)) / 2` of `x`.
+symmetric_part <- function(x) {
+  prim_mul(prim_add(x, transpose_matrix_axes(x)), 0.5)
+}
+
+# Φ of Murray (2016): the lower triangle of the square `x`, its diagonal
+# halved, so that `Φ(x + t(x))` is `x` for a lower triangular `x`.
+cholesky_phi <- function(x) {
+  shp <- shape(x)
+  halved <- prim_ifelse(diag_mask(shp), prim_mul(x, 0.5), x)
+  prim_ifelse(tri_mask(shp, 0L, lower = TRUE), halved, 0)
+}
+
+# `op(L)^-1 x t(op(L))^-1` for the lower triangular `L`, where `op(L)` is
+# `t(L)` if `transpose`, else `L`: `x` solved against `L` from both sides.
+solve_both_sides <- function(L, x, transpose) {
+  x <- prim_triangular_solve(L, x, left_side = TRUE, lower = TRUE, unit_diagonal = FALSE, transpose_a = transpose)
+  prim_triangular_solve(L, x, left_side = FALSE, lower = TRUE, unit_diagonal = FALSE, transpose_a = !transpose)
+}
+
+# `a %*% x` if `left_side`, else `x %*% a`: `a` multiplies `x` from the side a
+# triangular solve with `left_side` puts its coefficient matrix on.
+matmul_on_side <- function(a, x, left_side) {
+  if (left_side) nv_matmul(a, x) else nv_matmul(x, a)
+}
+
+# The leading `rows` x `cols` block of `x`, padded with zeros where `x` is
+# smaller.
+resize_matrix <- function(x, rows, cols) {
+  shp <- shape(x)
+  target <- c(rows, cols, shp[-(1:2)])
+  kept <- pmin(shp, target)
+  unit <- rep(1L, length(shp))
+  none <- integer(length(shp))
+  if (any(kept < shp)) {
+    x <- prim_static_slice(x, unit, kept, unit)
+  }
+  if (any(kept < target)) {
+    x <- prim_pad(x, 0, none, target - kept, none)
+  }
+  x
+}
+
+# The rows of the batch of matrices `x` permuted by the batch of permutation
+# vectors `perm`, `P x` with row `i` the row `perm[i]` of `x`, or, if
+# `inverse`, `t(P) x`, with row `perm[i]` the row `i` of `x`.
+permute_rows <- function(x, perm, inverse = FALSE) {
+  shp <- shape(x)
+  indices <- prim_broadcast_in_axes(perm, shp, c(1L, seq_along(shp)[-(1:2)]))
+  if (inverse) {
+    put_along_axis(zeros(dtype(x), shp), indices, x, axis = 1L, unique_indices = TRUE)
+  } else {
+    take_along_axis(x, indices, axis = 1L)
+  }
+}
+
+# The factors of the packed `LU` (m x n) of `prim_lu()`, each completed by the
+# identity to an invertible square matrix: the unit lower triangular `l`
+# (m x m), with `L` in its first `k = min(m, n)` columns, and the upper
+# triangular `u` (n x n), with `U` in its first `k` rows. With these,
+# `P A = L U` moves by `P dA = dL U + L dU`, so `l^-1 P dA u^-1` is
+# `l^-1 dL [I 0] + [I; 0] dU u^-1`, with `[I 0]` the first `k` rows of the
+# n x n identity and `[I; 0]` the first `k` columns of the m x m one: its
+# strict lower triangle is the first term, and its upper triangle the second
+# (de Hoog, Anderssen and Lukas 2011).
+lu_factors <- function(LU) {
+  shp <- shape(LU)
+  m <- shp[[1L]]
+  n <- shp[[2L]]
+  eye <- function(size) prim_convert(diag_mask(c(size, size, shp[-(1:2)])), dtype(LU))
+  l <- prim_add(keep_triangle(resize_matrix(LU, m, m), lower = TRUE, unit_diagonal = TRUE), eye(m))
+  u <- keep_triangle(resize_matrix(LU, n, n), lower = FALSE, unit_diagonal = FALSE)
+  beyond_k <- prim_gt(prim_iota(axis = 1L, shape = shape(u), dtype = "i32", start = 1L), min(m, n))
+  list(l = l, u = prim_ifelse(beyond_k, eye(n), u))
+}
+
+# `op(l)^-1 x op(u)^-1` for the factors `l` and `u` of `lu_factors()`, where
+# `op()` is `t()` if `transpose`.
+solve_lu_sides <- function(factors, x, transpose) {
+  x <- prim_triangular_solve(
+    factors$l,
+    x,
+    left_side = TRUE,
+    lower = TRUE,
+    unit_diagonal = TRUE,
+    transpose_a = transpose
+  )
+  prim_triangular_solve(factors$u, x, left_side = FALSE, lower = FALSE, unit_diagonal = FALSE, transpose_a = transpose)
 }
 
 #' @name prim_chol
@@ -1838,14 +1927,6 @@ prim_chol[["pullback"]] <- rule_pullback(function(inputs, outputs, grads, params
   # Any trailing axes are batch axes, so `t()` is `transpose_matrix_axes()`.
   L <- outputs[[1L]]
   grad <- grads[[1L]]
-  L_shape <- shape(L)
-
-  # Phi: keep lower triangle, halve diagonal, zero upper triangle
-  phi <- function(x) {
-    eye <- prim_convert(diag_mask(L_shape), dtype = dtype(x))
-    x <- prim_div(x, prim_add(1, eye))
-    prim_ifelse(tri_mask(L_shape, 0L, lower = TRUE), x, 0)
-  }
 
   # The stablehlo lowering already zeros out the non-triangular part of L,
   # so grad is clean and no masking is needed here.
@@ -1858,19 +1939,8 @@ prim_chol[["pullback"]] <- rule_pullback(function(inputs, outputs, grads, params
   }
   # We almost use Murray (2016) equation 10, but use M / 2 instead of phi(M) which are both
   # equivalent for symmetric perturbations
-  P <- phi(nv_matmul(transpose_matrix_axes(L), grad))
-  S <- prim_mul(prim_add(P, transpose_matrix_axes(P)), 0.5)
-  S <- prim_triangular_solve(L, S, left_side = TRUE, lower = TRUE, unit_diagonal = FALSE, transpose_a = TRUE)
-  grad_A <- prim_triangular_solve(
-    L,
-    S,
-    left_side = FALSE,
-    lower = TRUE,
-    unit_diagonal = FALSE,
-    transpose_a = FALSE
-  )
-
-  list(grad_A)
+  P <- cholesky_phi(nv_matmul(transpose_matrix_axes(L), grad))
+  list(solve_both_sides(L, symmetric_part(P), transpose = TRUE))
 })
 
 #' @name prim_triangular_solve
@@ -1909,16 +1979,33 @@ prim_triangular_solve[["pullback"]] <- rule_pullback(function(inputs, outputs, g
   # Also if unit_diagonal = TRUE the diagonal elements are not read and hence also have no effect
   # i.e. we also zero out those.
   grad_a <- if (required[[1L]]) {
-    x_t <- transpose_matrix_axes(x)
-    raw <- prim_negate(if (left_side) nv_matmul(grad_b, x_t) else nv_matmul(x_t, grad_b))
-    mask <- triangular_mask(shape(a), lower, unit_diagonal)
+    raw <- prim_negate(matmul_on_side(grad_b, transpose_matrix_axes(x), left_side))
     if (transpose_a) {
       raw <- transpose_matrix_axes(raw)
     }
-    prim_ifelse(mask, raw, 0)
+    keep_triangle(raw, lower, unit_diagonal)
   }
 
   list(grad_a, if (required[[2L]]) grad_b)
+})
+
+# The transpose of the derivative the pushforward rule computes,
+# `dLU = l tril(Y, -1) + triu(Y) u` with `Y = l^-1 P dA u^-1` (see
+# `lu_factors()`): the cotangent `G` of `LU` pulls back to
+# `Y = tril(t(l) G, -1) + triu(G t(u))` and on to `t(P) t(l)^-1 Y t(u)^-1`.
+# The pivots and the permutation are integers, whose cotangents carry nothing.
+#' @name prim_lu
+#' @rdname prim_lu
+#' @references
+#' `r format_bib("dehoog2011differentiation")`
+prim_lu[["pullback"]] <- rule_pullback(function(inputs, outputs, grads, params, required) {
+  factors <- lu_factors(outputs[[1L]])
+  grad <- grads[[1L]]
+  y <- prim_add(
+    keep_triangle(nv_matmul(transpose_matrix_axes(factors$l), grad), lower = TRUE, unit_diagonal = TRUE),
+    keep_triangle(nv_matmul(grad, transpose_matrix_axes(factors$u)), lower = FALSE, unit_diagonal = FALSE)
+  )
+  list(permute_rows(solve_lu_sides(factors, y, transpose = TRUE), outputs[[3L]], inverse = TRUE))
 })
 
 # Moves a group factor from axis `from` of `x` into axis `to`: `from` is cut
