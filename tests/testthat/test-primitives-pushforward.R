@@ -211,7 +211,10 @@ pushforward_cases <- list(
     list(a = diagonally_dominant(), b = unif(-2, 2)),
     shapes = list(a = c(3L, 3L), b = c(3L, 2L)),
     params = list(left_side = TRUE, lower = FALSE, unit_diagonal = FALSE, transpose_a = TRUE)
-  )
+  ),
+  lu = pushforward_case(list(x = unif(-2, 2)), shapes = list(x = c(3L, 3L, 2L))),
+  "lu/tall" = pushforward_case(list(x = unif(-2, 2)), shapes = list(x = c(4L, 2L))),
+  "lu/wide" = pushforward_case(list(x = unif(-2, 2)), shapes = list(x = c(2L, 4L)))
 )
 
 # The pushforward rules of the primitives that take functions, named
