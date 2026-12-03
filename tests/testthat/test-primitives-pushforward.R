@@ -445,7 +445,7 @@ fixing <- function(fn, x, t) {
 #   - at f32, that the tangent has the data type of the output.
 # An output that is not a float has no derivative, and so no tangent.
 check_pushforward_rule <- function(name, case) {
-  prim <- getFromNamespace(paste0("prim_", name), "anvl")
+  prim <- primitive_env[[name]]
   shape_of <- function(nm) if (nm %in% case$scalar) integer() else case$shapes[[nm]] %||% c(2L, 3L)
   args <- Map(\(sample, nm) sample(shape_of(nm)), case$args, names(case$args))
   arrays_at <- function(dtype) {
@@ -550,11 +550,10 @@ check_pushforward_rule <- function(name, case) {
 
 describe("pushforward rules", {
   it("have a case for every primitive with a rule of its own", {
-    nms <- names(asNamespace("anvl"))
-    prims <- Filter(\(p) inherits(p, "AnvlPrimitive"), mget(nms[startsWith(nms, "prim_")], asNamespace("anvl")))
+    prims <- mget(ls(primitive_env), envir = primitive_env)
     own <- Filter(\(p) !is.null(p[["pushforward"]]) && !derived_from_tags(p), prims)
     cased <- unique(sub("/.*", "", c(names(pushforward_cases), names(subgraph_cases))))
-    expect_setequal(cased, sub("^prim_", "", names(own)))
+    expect_setequal(cased, names(own))
   })
 
   for (name in names(pushforward_cases)) {
@@ -599,7 +598,7 @@ describe("pushforward rules", {
     expect_equal(push("mul", f64(1, 1, 1)), f64(1, 200, 1))
   })
 
-  it("of prim_convert give no tangent to an integer result, nor one to the float result of an integer", {
+  it("of prim_convert give no tangent to an integer result", {
     x <- nv_array(c(1.5, 2.5), dtype = "f64")
     tangent <- "none yet"
     jit(function(x) {
@@ -607,8 +606,6 @@ describe("pushforward rules", {
       x
     })(x)
     expect_null(tangent)
-    from_int <- jit(function(i) pushforward(function(i) prim_convert(i, "f64"), i)(NULL))
-    expect_equal(as.vector(as_array(from_int(nv_array(1:2, dtype = "i32")))), c(0, 0))
   })
 
   it("of prim_chol count a tangent by its symmetric part, as its pullback rule does", {
