@@ -1,19 +1,24 @@
 # The Jacobian of `f`, a function of one array returning one, at the R array
-# `x`, by central differences: of shape c(dim(f(x)), dim(x)).
-central_jacobian <- function(f, x, h = 1e-6) {
-  f_jit <- jit(f)
-  at <- function(v) as_array(f_jit(nv_array(v, dtype = "f64")))
-  y <- at(x)
-  columns <- vapply(
-    seq_along(x),
-    function(j) {
-      step <- array(0, dim(x))
-      step[j] <- h
-      as.vector(at(x + step) - at(x - step)) / (2 * h)
-    },
-    numeric(length(y))
-  )
-  array(columns, c(dim(y), dim(x)))
+# `x`, stacked from the pushforwards of the unit tangents (`mode = "forward"`),
+# its columns, or from the pullbacks of the unit cotangents
+# (`mode = "backward"`), its rows: of shape c(dim(f(x)), dim(x)).
+stacked_jacobian <- function(f, x, mode) {
+  x_array <- nv_array(x, dtype = "f64")
+  y_shape <- shape(jit(f)(x_array))
+  unit <- function(i, shape) nv_array(array(replace(numeric(prod(shape)), i, 1), shape), dtype = "f64")
+  if (mode == "forward") {
+    push <- jit(function(x, v) pushforward(f, x)(v))
+    columns <- vapply(seq_along(x), \(j) as.vector(as_array(push(x_array, unit(j, dim(x))))), numeric(prod(y_shape)))
+    array(columns, c(y_shape, dim(x)))
+  } else {
+    pull <- jit(function(x, w) pullback(f, x)(w)$x)
+    rows <- vapply(
+      seq_len(prod(y_shape)),
+      \(i) as.vector(as_array(pull(x_array, unit(i, y_shape)))),
+      numeric(length(x))
+    )
+    array(t(rows), c(y_shape, dim(x)))
+  }
 }
 
 # `x` with its arrays as R arrays.
@@ -28,13 +33,14 @@ as_arrays <- function(x) {
 }
 
 describe("jacobian", {
-  it("differentiates every element of the value with respect to every element of the arguments", {
+  it("stacks the pullbacks of the unit cotangents, or the pushforwards of the unit tangents", {
     withr::local_seed(1L)
     x <- array(rnorm(6L), c(2L, 3L))
-    f <- function(x) x %*% t(x)
-    expected <- central_jacobian(f, x)
-    out <- jit(jacobian(f))(nv_array(x, dtype = "f64"))
-    expect_equal(as_array(out$x), expected, tolerance = 1e-6)
+    f <- function(x) t(sin(x)) * sum(x^2L)
+    for (mode in c("backward", "forward")) {
+      out <- jit(jacobian(f, mode = mode))(nv_array(x, dtype = "f64"))
+      expect_equal(as_array(out$x), stacked_jacobian(f, x, mode), tolerance = 1e-12)
+    }
   })
 
   it("computes the same Jacobian in both modes", {
