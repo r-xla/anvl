@@ -87,12 +87,6 @@ for (prim in primitives_tagged("linear")) {
 }
 rm(prim)
 
-# Printing hands its operand back unchanged, and so its tangent, which it does
-# not print.
-prim_print[["pushforward"]] <- function(inputs, outputs, tangents, params) {
-  list(tangents[[1L]])
-}
-
 # The barrier passes its operands through, and takes their tangents through a
 # barrier of their own, as its pullback rule does their cotangents.
 prim_optimization_barrier[["pushforward"]] <- function(inputs, outputs, tangents, params) {
@@ -146,9 +140,13 @@ rm(prim)
 # Pushforward rules of the reductions ------------------------------------------
 
 # The elements of `x` that attain the extremum share its tangent equally, as
-# they share its cotangent in the pullback rule.
+# they share its cotangent in the pullback rule. Over an axis of size zero, no
+# element does: the extremum is then the constant `-Inf` or `Inf`.
 prim_max[["pushforward"]] <- prim_min[["pushforward"]] <- function(inputs, outputs, tangents, params) {
   t <- tangents[[1L]]
+  if (any(shape(inputs[[1L]])[params$axes] == 0L)) {
+    return(list(zeros_like(outputs[[1L]])))
+  }
   sel <- extremum_selection(inputs[[1L]], outputs[[1L]], params$axes, params$drop, dtype(t))
   list(prim_div(prim_sum(prim_mul(t, sel$mask), axes = params$axes, drop = params$drop), sel$count))
 }

@@ -64,7 +64,8 @@ with respect to those, as \code{rule} only gives the gradient with respect to
 
 \code{rule} replaces reverse mode only: \code{\link[=pushforward]{pushforward()}} differentiates the
 operations of \code{fn}, with respect to \code{args} and to what \code{fn} closes over
-alike.
+alike. The tangent is computed with those operations, so \code{\link[=gradient]{gradient()}} of it
+differentiates them in reverse mode, not \code{rule}.
 }
 
 \section{Implemented Rules}{
