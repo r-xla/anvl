@@ -57,6 +57,8 @@ Has the same data type as the input and shape
 
 - `pullback`
 
+- `pushforward`
+
 - `vectorize`
 
 ## StableHLO

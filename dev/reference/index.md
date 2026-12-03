@@ -656,6 +656,9 @@ Code transformations
 - [`pullback()`](https://r-xla.github.io/anvl/dev/reference/pullback.md)
   [`value_and_pullback()`](https://r-xla.github.io/anvl/dev/reference/pullback.md)
   : Pullbacks
+- [`pushforward()`](https://r-xla.github.io/anvl/dev/reference/pushforward.md)
+  [`value_and_pushforward()`](https://r-xla.github.io/anvl/dev/reference/pushforward.md)
+  : Pushforwards
 - [`vectorize()`](https://r-xla.github.io/anvl/dev/reference/vectorize.md)
   **\[experimental\]** : Vectorize a Function
 

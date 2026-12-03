@@ -123,340 +123,209 @@
 
     
     
-<p>In this article, you will learn how to compute gradients of functions
-with {anvl}. If you haven’t yet, read the <a href="anvl.html">Get
-Started</a> article first, which uses gradients to fit a linear
-model.</p>
-<div class="section level2">
-<h2 id="computing-gradients">Computing Gradients<a class="anchor" aria-label="anchor" href="#computing-gradients"></a>
-</h2>
-<p><code><a href="../reference/gradient.html">gradient()</a></code> takes a function and returns a new function
-that computes its gradient. Consider <span class="math inline">\(f(x) =
-\sum_i x_i^2\)</span>, whose gradient is <span class="math inline">\(2x\)</span>:</p>
+<p>In this article, you will learn how to compute derivatives of
+functions with {anvl}. If you haven’t yet, read the <a href="anvl.html">Get Started</a> article first, which uses gradients to
+fit a linear model.</p>
+<p>{anvl} differentiates a function in one of two modes: <em>forward
+mode</em> computes its <em>pushforward</em>, and <em>reverse mode</em>
+its <em>pullback</em>. Both are products of the Jacobian of the function
+with a vector. For <span class="math inline">\(f: \mathbb{R}^n \to
+\mathbb{R}^m\)</span>, the Jacobian at <span class="math inline">\(x\)</span> is the <span class="math inline">\(m
+\times n\)</span> matrix <span class="math inline">\(J_f(x)\)</span>
+whose entry <span class="math inline">\((i, j)\)</span> is the
+derivative of the <span class="math inline">\(i\)</span>-th element of
+the result with respect to the <span class="math inline">\(j\)</span>-th
+element of the arguments:</p>
+<p><span class="math display">\[
+J_f(x) = \begin{pmatrix}
+  \frac{\partial f_1}{\partial x_1}(x) &amp; \cdots &amp; \frac{\partial
+f_1}{\partial x_n}(x) \\
+  \vdots &amp; \ddots &amp; \vdots \\
+  \frac{\partial f_m}{\partial x_1}(x) &amp; \cdots &amp; \frac{\partial
+f_m}{\partial x_n}(x)
+\end{pmatrix}
+\]</span></p>
+<p>The pushforward and the pullback of <span class="math inline">\(f\)</span> at <span class="math inline">\(x\)</span> are the linear maps</p>
+<p><span class="math display">\[
+\text{pushforward: } v \mapsto J_f(x) \, v
+\qquad\qquad
+\text{pullback: } w \mapsto J_f(x)^\top w
+\]</span></p>
+<ul>
+<li>The pushforward takes a direction to move the arguments in – their
+<em>tangent</em> <span class="math inline">\(v \in \mathbb{R}^n\)</span>
+– to the derivative of the result along that direction. With the <span class="math inline">\(j\)</span>-th unit vector as <span class="math inline">\(v\)</span>, it gives the <span class="math inline">\(j\)</span>-th column of the Jacobian: the
+derivatives of all elements of the result with respect to the <span class="math inline">\(j\)</span>-th element of the arguments.</li>
+<li>The pullback takes a <em>cotangent</em> <span class="math inline">\(w \in \mathbb{R}^m\)</span> – a weight for each
+element of the result – back to the arguments, to the gradient of the
+weighted sum <span class="math inline">\(\sum_{i=1}^m w_i
+f_i(x)\)</span>. With the <span class="math inline">\(i\)</span>-th unit
+vector as <span class="math inline">\(w\)</span>, it gives the <span class="math inline">\(i\)</span>-th row of the Jacobian: the derivatives
+of the <span class="math inline">\(i\)</span>-th element of the result
+with respect to all elements of the arguments.</li>
+</ul>
+<p><code><a href="../reference/pushforward.html">pushforward()</a></code> and <code><a href="../reference/pullback.html">pullback()</a></code> compute them.
+Each takes a function and the arguments to evaluate it at, as a call of
+the function would, and returns the pushforward or the pullback there,
+as a function of the tangent or of the cotangent. For the elementwise
+square <span class="math inline">\(f(x) = x^2\)</span>, the Jacobian is
+diagonal with entries <span class="math inline">\(2 x_i\)</span>, so the
+pushforward and the pullback along the first unit vector both give <span class="math inline">\((2 x_1, 0, 0)\)</span>, its first column and its
+first row:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://r-xla.github.io/anvl/">anvl</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">f</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">x</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span></span>
-<span><span class="va">f_grad</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gradient.html">gradient</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu">f_grad</span><span class="op">(</span><span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; $x</span></span>
-<span><span class="co">#&gt; AnvlArray</span></span>
-<span><span class="co">#&gt;  2</span></span>
-<span><span class="co">#&gt;  4</span></span>
-<span><span class="co">#&gt;  6</span></span>
-<span><span class="co">#&gt; [ CPUf32{3} ]</span></span></code></pre></div>
-<p>The gradient function has the same arguments as <code>f</code>, and
-returns a named list with one gradient per argument. Each gradient has
-the same shape and data type as its argument.</p>
-<p>Note that the result of <code><a href="../reference/gradient.html">gradient()</a></code> must be jitted. This
-is because {anvl} computes gradients by transforming the traced program
-of <code>f</code>, which only exists within <code><a href="../reference/jit.html">jit()</a></code>.</p>
-</div>
-<div class="section level2">
-<h2 id="differentiable-functions">Differentiable Functions<a class="anchor" aria-label="anchor" href="#differentiable-functions"></a>
-</h2>
-<p>The function that is differentiated must return a single float
-scalar, such as a loss. If you are interested in the derivative of a
-function that returns an array, reduce it to a scalar first, or use
-<code><a href="../reference/pullback.html">pullback()</a></code> (see <a href="#pullbacks">below</a>). For an
-elementwise function such as <code><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin()</a></code>, the gradient of
-<code>sum(sin(x))</code> is exactly the elementwise derivative
-<code>cos(x)</code>:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gradient.html">gradient</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">pi</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;"> in `validate_gradient_output()`:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> gradient can only be computed for functions that return a scalar</span></span>
-<span></span>
-<span><span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gradient.html">gradient</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">pi</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; $x</span></span>
-<span><span class="co">#&gt; AnvlArray</span></span>
-<span><span class="co">#&gt;   1</span></span>
-<span><span class="co">#&gt;  -1</span></span>
-<span><span class="co">#&gt; [ CPUf32{2} ]</span></span></code></pre></div>
-<p>Gradients can only be computed with respect to float arrays, because
-the derivative with respect to an integer or boolean is not defined.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gradient.html">gradient</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;"> in `check_wrt_arrayish()`:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> Can only compute gradient with respect to float arrays.</span></span>
-<span><span class="co">#&gt; <span style="color: #BB0000;">✖</span> Got <span style="color: #0000BB;">"i32"</span>.</span></span></code></pre></div>
-<p>Bare R values cannot be differentiated with respect to either, even
-if they are doubles. They only take their data type from how the
-function uses them, so the data type of the gradient would not be
-determined by the caller. Convert them to an <code>AnvlArray</code>
-first:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gradient.html">gradient</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="fu"><a href="../reference/arr.html">arr</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;"> in `check_wrt_arrayish()`:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> Cannot compute gradient with respect to a value that has no data type.</span></span>
-<span><span class="co">#&gt; <span style="color: #BB0000;">✖</span> It is an R double, which takes its data type from the way the function body</span></span>
-<span><span class="co">#&gt;   uses it (see `?RData`).</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Give it one first, e.g. `nv_array(x, dtype = "f32")` or an explicit</span></span>
-<span><span class="co">#&gt;   `nv_array(x, dtype = "f64")`, so the gradient's data type is the caller's</span></span>
-<span><span class="co">#&gt;   choice.</span></span>
-<span><span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gradient.html">gradient</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; $x</span></span>
-<span><span class="co">#&gt; AnvlArray</span></span>
-<span><span class="co">#&gt;  2</span></span>
-<span><span class="co">#&gt;  4</span></span>
-<span><span class="co">#&gt;  6</span></span>
-<span><span class="co">#&gt; [ CPUf32{3} ]</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="selecting-arguments-with-wrt">Selecting Arguments with <code>wrt</code><a class="anchor" aria-label="anchor" href="#selecting-arguments-with-wrt"></a>
-</h2>
-<p>By default, the gradient is computed with respect to all arguments.
-The <code>wrt</code> argument selects a subset of them, by name or
-position. This is necessary when some arguments are not float arrays,
-e.g. data that is not being optimized over, or static arguments:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">power_sum</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">p</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">x</span><span class="op">^</span><span class="va">p</span><span class="op">)</span></span>
-<span><span class="va">power_sum_grad</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gradient.html">gradient</a></span><span class="op">(</span><span class="va">power_sum</span>, wrt <span class="op">=</span> <span class="st">"x"</span><span class="op">)</span>, static <span class="op">=</span> <span class="st">"p"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu">power_sum_grad</span><span class="op">(</span><span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span>, p <span class="op">=</span> <span class="fl">3L</span><span class="op">)</span></span>
-<span><span class="co">#&gt; $x</span></span>
-<span><span class="co">#&gt; AnvlArray</span></span>
-<span><span class="co">#&gt;   3</span></span>
-<span><span class="co">#&gt;  12</span></span>
-<span><span class="co">#&gt; [ CPUf32{2} ]</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="nested-inputs">Nested Inputs<a class="anchor" aria-label="anchor" href="#nested-inputs"></a>
-</h2>
-<p>Arguments can also be (nested) lists of arrays, as is common for the
-parameters of a model. The gradient then has the same structure as the
-argument:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">loss</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">params</span>, <span class="va">x</span>, <span class="va">y</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">y_hat</span> <span class="op">&lt;-</span> <span class="va">x</span> <span class="op">*</span> <span class="va">params</span><span class="op">$</span><span class="va">w</span> <span class="op">+</span> <span class="va">params</span><span class="op">$</span><span class="va">b</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="op">(</span><span class="va">y_hat</span> <span class="op">-</span> <span class="va">y</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="va">loss_grad</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gradient.html">gradient</a></span><span class="op">(</span><span class="va">loss</span>, wrt <span class="op">=</span> <span class="st">"params"</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">params</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>w <span class="op">=</span> <span class="fu"><a href="../reference/AnvlArray.html">nv_scalar</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span>, b <span class="op">=</span> <span class="fu"><a href="../reference/AnvlArray.html">nv_scalar</a></span><span class="op">(</span><span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">f</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">^</span><span class="fl">2L</span></span>
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">4</span>, <span class="fl">6</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">e1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">loss_grad</span><span class="op">(</span><span class="va">params</span>, <span class="va">x</span>, <span class="va">y</span><span class="op">)</span></span>
-<span><span class="co">#&gt; $params</span></span>
-<span><span class="co">#&gt; $params$w</span></span>
+<span><span class="va">f_pushforward</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">v</span><span class="op">)</span> <span class="fu"><a href="../reference/pushforward.html">pushforward</a></span><span class="op">(</span><span class="va">f</span>, <span class="va">x</span><span class="op">)</span><span class="op">(</span><span class="va">v</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">f_pushforward</span><span class="op">(</span><span class="va">x</span>, <span class="va">e1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; AnvlArray</span></span>
-<span><span class="co">#&gt;  -9.3333</span></span>
-<span><span class="co">#&gt; [ CPUf32{} ] </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $params$b</span></span>
-<span><span class="co">#&gt; AnvlArray</span></span>
-<span><span class="co">#&gt;  -4</span></span>
-<span><span class="co">#&gt; [ CPUf32{} ]</span></span></code></pre></div>
-<p>This makes it easy to update all parameters at once with
-<code><a href="../reference/map_tree.html">pmap_tree()</a></code>, which applies a function to the corresponding
-<code>AnvlArray</code>s of several lists with the same structure.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">grads</span> <span class="op">&lt;-</span> <span class="fu">loss_grad</span><span class="op">(</span><span class="va">params</span>, <span class="va">x</span>, <span class="va">y</span><span class="op">)</span><span class="op">$</span><span class="va">params</span></span>
-<span><span class="fu"><a href="../reference/map_tree.html">pmap_tree</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">params</span>, <span class="va">grads</span><span class="op">)</span>, \<span class="op">(</span><span class="va">p</span>, <span class="va">g</span><span class="op">)</span> <span class="va">p</span> <span class="op">-</span> <span class="fl">0.1</span> <span class="op">*</span> <span class="va">g</span><span class="op">)</span></span>
-<span><span class="co">#&gt; $w</span></span>
-<span><span class="co">#&gt; AnvlArray</span></span>
-<span><span class="co">#&gt;  1.9333</span></span>
-<span><span class="co">#&gt; [ CPUf32{} ] </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $b</span></span>
-<span><span class="co">#&gt; AnvlArray</span></span>
-<span><span class="co">#&gt;  0.4000</span></span>
-<span><span class="co">#&gt; [ CPUf32{} ]</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="value-and-gradient">Value and Gradient<a class="anchor" aria-label="anchor" href="#value-and-gradient"></a>
-</h2>
-<p>When fitting a model, one usually needs both the value of the loss
-and its gradient. Instead of calling the function and its gradient
-separately, <code><a href="../reference/gradient.html">value_and_gradient()</a></code> computes both in a single
-pass:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">loss_vg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gradient.html">value_and_gradient</a></span><span class="op">(</span><span class="va">loss</span>, wrt <span class="op">=</span> <span class="st">"params"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu">loss_vg</span><span class="op">(</span><span class="va">params</span>, <span class="va">x</span>, <span class="va">y</span><span class="op">)</span></span>
-<span><span class="co">#&gt; $value</span></span>
-<span><span class="co">#&gt; AnvlArray</span></span>
-<span><span class="co">#&gt;  4.6667</span></span>
-<span><span class="co">#&gt; [ CPUf32{} ] </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $grad</span></span>
-<span><span class="co">#&gt; $grad$params</span></span>
-<span><span class="co">#&gt; $grad$params$w</span></span>
-<span><span class="co">#&gt; AnvlArray</span></span>
-<span><span class="co">#&gt;  -9.3333</span></span>
-<span><span class="co">#&gt; [ CPUf32{} ] </span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $grad$params$b</span></span>
-<span><span class="co">#&gt; AnvlArray</span></span>
-<span><span class="co">#&gt;  -4</span></span>
-<span><span class="co">#&gt; [ CPUf32{} ]</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="pullbacks">Pullbacks<a class="anchor" aria-label="anchor" href="#pullbacks"></a>
-</h2>
-<p>For a function with any other result, <code><a href="../reference/pullback.html">pullback()</a></code>
-evaluates it and returns its <em>pullback</em>. The pullback takes a
-cotangent – a weight for each element of the result – back to the
-arguments. For <span class="math inline">\(f: \mathbb{R}^n \to
-\mathbb{R}^m\)</span> evaluated at <span class="math inline">\(x\)</span>, it maps a cotangent <span class="math inline">\(w \in \mathbb{R}^m\)</span> to the gradient of the
-result’s elements summed with the weights <span class="math inline">\(w\)</span>, which is the transposed Jacobian of
-<span class="math inline">\(f\)</span> applied to <span class="math inline">\(w\)</span>:</p>
-<p><span class="math display">\[w \mapsto \nabla_x \sum_{j=1}^m w_j
-f_j(x) = J_f(x)^\top w\]</span></p>
-<p><code><a href="../reference/pullback.html">pullback()</a></code> takes the arguments as a call of the function
-would, and the pullback returns the same named list as
-<code><a href="../reference/gradient.html">gradient()</a></code>:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span><span class="op">^</span><span class="fl">2L</span></span>
+<span><span class="co">#&gt;  2</span></span>
+<span><span class="co">#&gt;  0</span></span>
+<span><span class="co">#&gt;  0</span></span>
+<span><span class="co">#&gt; [ CPUf32{3} ]</span></span>
+<span></span>
 <span><span class="va">f_pullback</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">w</span><span class="op">)</span> <span class="fu"><a href="../reference/pullback.html">pullback</a></span><span class="op">(</span><span class="va">f</span>, <span class="va">x</span><span class="op">)</span><span class="op">(</span><span class="va">w</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu">f_pullback</span><span class="op">(</span><span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">f_pullback</span><span class="op">(</span><span class="va">x</span>, <span class="va">e1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $x</span></span>
 <span><span class="co">#&gt; AnvlArray</span></span>
 <span><span class="co">#&gt;  2</span></span>
 <span><span class="co">#&gt;  0</span></span>
-<span><span class="co">#&gt;  6</span></span>
+<span><span class="co">#&gt;  0</span></span>
 <span><span class="co">#&gt; [ CPUf32{3} ]</span></span></code></pre></div>
-<p><code><a href="../reference/pullback.html">value_and_pullback()</a></code> returns the result of the function
-as well, as <code><a href="../reference/gradient.html">value_and_gradient()</a></code> does. The pullback can be
-called several times, while the function runs only once.</p>
-<p>The cotangent is structured like the result. <code>NULL</code> stands
-for zeros in place of an array or of a whole part of it:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<p>The pushforward takes the tangents as the function takes its
+arguments, and returns the tangent of the result, structured like the
+result. The pullback takes a cotangent structured like the result, and
+returns a named list with one derivative per argument. In a cotangent,
+<code>NULL</code> stands for zeros, in place of a single array or of a
+whole sublist of arrays:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">stats</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>total <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, squares <span class="op">=</span> <span class="va">x</span><span class="op">^</span><span class="fl">2L</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="../reference/pullback.html">pullback</a></span><span class="op">(</span><span class="va">stats</span>, <span class="va">x</span><span class="op">)</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>total <span class="op">=</span> <span class="fl">1</span>, squares <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">stats_pullback</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="../reference/pullback.html">pullback</a></span><span class="op">(</span><span class="va">stats</span>, <span class="va">x</span><span class="op">)</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>total <span class="op">=</span> <span class="fl">1</span>, squares <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">stats_pullback</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $x</span></span>
 <span><span class="co">#&gt; AnvlArray</span></span>
 <span><span class="co">#&gt;  1</span></span>
 <span><span class="co">#&gt;  1</span></span>
 <span><span class="co">#&gt;  1</span></span>
 <span><span class="co">#&gt; [ CPUf32{3} ]</span></span></code></pre></div>
-<p>Every float array among the arguments is differentiated. An argument
-that is not one, such as an integer array or an R value, is held fixed,
-and the pullback returns <code>NULL</code> for it.</p>
-</div>
-<div class="section level2">
-<h2 id="composing-with-jit">Composing with <code>jit()</code><a class="anchor" aria-label="anchor" href="#composing-with-jit"></a>
-</h2>
-<p><code><a href="../reference/gradient.html">gradient()</a></code> works on any function that can be traced,
-including jitted ones, and the gradient function can itself be called
-within other jitted functions. Because nested jitted functions are
-compiled together, it does not matter whether you jit <code>f</code>,
-its gradient, or the function that calls the gradient. Typically, you
-jit the outermost function, e.g. a complete step of the model
-fitting:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit_step</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">params</span>, <span class="va">x</span>, <span class="va">y</span>, <span class="va">lr</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gradient.html">value_and_gradient</a></span><span class="op">(</span><span class="va">loss</span>, wrt <span class="op">=</span> <span class="st">"params"</span><span class="op">)</span><span class="op">(</span><span class="va">params</span>, <span class="va">x</span>, <span class="va">y</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    loss <span class="op">=</span> <span class="va">out</span><span class="op">$</span><span class="va">value</span>,</span>
-<span>    params <span class="op">=</span> <span class="fu"><a href="../reference/map_tree.html">pmap_tree</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">params</span>, <span class="va">out</span><span class="op">$</span><span class="va">grad</span><span class="op">$</span><span class="va">params</span><span class="op">)</span>, \<span class="op">(</span><span class="va">p</span>, <span class="va">g</span><span class="op">)</span> <span class="va">p</span> <span class="op">-</span> <span class="va">lr</span> <span class="op">*</span> <span class="va">g</span><span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span></span>
-<span></span>
-<span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">step</span> <span class="op">&lt;-</span> <span class="fu">fit_step</span><span class="op">(</span><span class="va">params</span>, <span class="va">x</span>, <span class="va">y</span>, lr <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span>
-<span>  <span class="va">params</span> <span class="op">&lt;-</span> <span class="va">step</span><span class="op">$</span><span class="va">params</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="../reference/as_array.html">as_array</a></span><span class="op">(</span><span class="va">step</span><span class="op">$</span><span class="va">loss</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="co">#&gt; [1] 4.666667</span></span>
-<span><span class="co">#&gt; [1] 0.9407408</span></span>
-<span><span class="co">#&gt; [1] 0.201381</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="non-differentiable-operations">Non-Differentiable Operations<a class="anchor" aria-label="anchor" href="#non-differentiable-operations"></a>
-</h2>
-<p>Some operations have no meaningful derivative, e.g. comparisons.
-Where they only select values, gradients flow through the selected
-values. For example, in <code>nv_ifelse(x &gt; 0, x, 0)</code>, the
-gradient is <code>1</code> where <code>x</code> is positive and
-<code>0</code> elsewhere:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<p>Neither mode builds the full Jacobian itself, as that would be far
+more costly: it would take products of the Jacobians of the steps, which
+are matrices, while a product with a vector takes one product of a
+matrix with a vector per step. Take a function of two steps, <span class="math inline">\(f(x) = g(h(x))\)</span>, with the intermediate
+result <span class="math inline">\(z = h(x) \in \mathbb{R}^l\)</span>.
+By the chain rule, its Jacobian is the product of the Jacobians of the
+two steps, of sizes <span class="math inline">\(m \times l\)</span> and
+<span class="math inline">\(l \times n\)</span>:</p>
+<p><span class="math display">\[J_f(x) = J_g(z) \, J_h(x)\]</span></p>
+<p>Multiplied with a vector, this product can be evaluated in an order
+in which every intermediate result is a vector, so each step only needs
+the product of its Jacobian with a vector, which its derivative rule
+computes directly:</p>
+<ul>
+<li>Forward mode evaluates it from the right, <span class="math inline">\(J_f(x) v = J_g(z) \, (J_h(x) \, v)\)</span>. <span class="math inline">\(J_h(x) v\)</span> is the tangent of <span class="math inline">\(z\)</span>, computed along with <span class="math inline">\(z\)</span> itself, and <span class="math inline">\(J_g(z)\)</span> applied to it gives the tangent of
+the result, along with the result.</li>
+<li>Reverse mode evaluates it from the left, <span class="math inline">\(J_f(x)^\top w = J_h(x)^\top \, (J_g(z)^\top
+w)\)</span>. The first product needs <span class="math inline">\(J_g\)</span> at <span class="math inline">\(z\)</span>, a value the function only computes on
+its way to the result, so the function has to run forward first.</li>
+</ul>
+<p>A function of many steps works the same way, on its <em>computational
+graph</em>, whose nodes are the values the function computes – the
+<em>primals</em> – and whose edges lead from the operands of each step
+to its result. The figure below shows both modes on the same graph.
+Forward mode (left) pushes the primals and their tangents through the
+graph together, in a single pass from the arguments to the result: every
+step computes the tangent of its result from the primals and tangents of
+its operands. Reverse mode (right) takes two passes. The first runs the
+function forward, computing the primals and keeping those that the
+derivative rules need. The second goes backward, from the result to the
+arguments: every step passes the cotangent of its result on to its
+operands, and a primal that several steps use, such as <span class="math inline">\(x_1\)</span>, sums the cotangents they pass
+it.</p>
+<p><img src="figures/autodiff-modes.png" class="r-plt" alt="" width="100%" style="display: block; margin: auto;"></p>
+<p>So reverse mode needs memory for the primals it keeps, which forward
+mode does not.</p>
+<p>Applied to all unit vectors at once, the two orders multiply the
+Jacobian with an identity matrix: forward mode with <span class="math inline">\(I_n\)</span> from the right, one pushforward per
+column, and reverse mode with <span class="math inline">\(I_m\)</span>
+from the left, one pullback per row:</p>
+<p><span class="math display">\[
+\text{forward: } J_f(x) \, I_n
+\qquad\qquad
+\text{reverse: } I_m \, J_f(x)
+\]</span></p>
+<p>Both give the whole Jacobian, but each pushforward and each pullback
+costs a small multiple of evaluating <span class="math inline">\(f\)</span>, so the work grows with <span class="math inline">\(n\)</span> in forward mode and with <span class="math inline">\(m\)</span> in reverse mode. Reverse mode is
+therefore cheaper when <span class="math inline">\(n \gg m\)</span>, and
+forward mode when <span class="math inline">\(n \ll m\)</span>.</p>
+<p>For a function whose result is a single float scalar, such as a loss,
+the pullback of the cotangent <code>1</code> is the gradient, which
+<code><a href="../reference/gradient.html">gradient()</a></code> computes directly. It returns a function with
+the same arguments, which returns their gradients:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu">f</span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">g_gradient</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gradient.html">gradient</a></span><span class="op">(</span><span class="va">g</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">g_gradient</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
+<span><span class="co">#&gt; $x</span></span>
+<span><span class="co">#&gt; AnvlArray</span></span>
+<span><span class="co">#&gt;  0.6667</span></span>
+<span><span class="co">#&gt;  1.3333</span></span>
+<span><span class="co">#&gt;  2.0000</span></span>
+<span><span class="co">#&gt; [ CPUf32{3} ]</span></span></code></pre></div>
+<p>The <code>wrt</code> argument of <code><a href="../reference/gradient.html">gradient()</a></code> selects the
+arguments to differentiate, and <code><a href="../reference/gradient.html">value_and_gradient()</a></code>
+returns the value of the function as well.</p>
+<p>The two modes also combine: the pushforward of the gradient along
+<span class="math inline">\(v\)</span> is the product of the Hessian
+with <span class="math inline">\(v\)</span>:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">g_grad_x</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="../reference/gradient.html">gradient</a></span><span class="op">(</span><span class="va">g</span><span class="op">)</span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">$</span><span class="va">x</span></span>
+<span><span class="va">hvp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">v</span><span class="op">)</span> <span class="fu"><a href="../reference/pushforward.html">pushforward</a></span><span class="op">(</span><span class="va">g_grad_x</span>, <span class="va">x</span><span class="op">)</span><span class="op">(</span><span class="va">v</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">hvp</span><span class="op">(</span><span class="va">x</span>, <span class="va">e1</span><span class="op">)</span></span>
+<span><span class="co">#&gt; AnvlArray</span></span>
+<span><span class="co">#&gt;  0.6667</span></span>
+<span><span class="co">#&gt;  0.0000</span></span>
+<span><span class="co">#&gt;  0.0000</span></span>
+<span><span class="co">#&gt; [ CPUf32{3} ]</span></span></code></pre></div>
+<p>Differentiating the gradient in forward mode, <em>forward over
+reverse</em>, is the standard way to compute such Hessian-vector
+products: one costs a small constant multiple of evaluating the
+function. A full Hessian takes <span class="math inline">\(n\)</span> of
+them, one per column, or fewer when it is sparse. See <span class="citation">Griewank and Walther (2008, chap. 5 and 8)</span> for
+more.</p>
+<p>Some functions, such as <code><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs()</a></code>, <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max()</a></code> or a
+comparison like <code>x &gt; 0</code>, are differentiable everywhere
+except on a set of measure zero; a comparison is constant almost
+everywhere, so its derivative is zero there. At the points where they
+are not differentiable, {anvl} follows the conventions of other
+frameworks such as PyTorch. For example,
+<code>nv_ifelse(x &gt; 0, x, 0)</code> only uses the comparison to
+select values, so the gradient is <code>1</code> where <code>x</code> is
+positive and <code>0</code> elsewhere:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">relu_sum</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="../reference/nv_ifelse.html">nv_ifelse</a></span><span class="op">(</span><span class="va">x</span> <span class="op">&gt;</span> <span class="fl">0</span>, <span class="va">x</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gradient.html">gradient</a></span><span class="op">(</span><span class="va">relu_sum</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">relu_sum_gradient</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gradient.html">gradient</a></span><span class="op">(</span><span class="va">relu_sum</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">relu_sum_gradient</span><span class="op">(</span><span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $x</span></span>
 <span><span class="co">#&gt; AnvlArray</span></span>
 <span><span class="co">#&gt;  0</span></span>
 <span><span class="co">#&gt;  1</span></span>
 <span><span class="co">#&gt; [ CPUf32{2} ]</span></span></code></pre></div>
-<p>Other functions, such as <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max()</a></code> or <code><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs()</a></code>,
-are differentiable everywhere except at a few points. At these points,
-{anvl} follows the conventions of other frameworks such as PyTorch.</p>
-</div>
-<div class="section level2">
-<h2 id="control-flow">Control Flow<a class="anchor" aria-label="anchor" href="#control-flow"></a>
-</h2>
-<p><code><a href="../reference/gradient.html">gradient()</a></code> differentiates through the control-flow
-functions <code><a href="../reference/nv_if.html">nv_if()</a></code> and <code><a href="../reference/nv_scan.html">nv_scan()</a></code>. Values their
-functions close over are differentiated as well. For
-<code><a href="../reference/nv_if.html">nv_if()</a></code>, the gradient flows through the branch the
-predicate selects:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">square</span><span class="op">)</span> <span class="fu"><a href="../reference/nv_if.html">nv_if</a></span><span class="op">(</span><span class="va">square</span>, \<span class="op">(</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">x</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span>, \<span class="op">(</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">f_grad</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gradient.html">gradient</a></span><span class="op">(</span><span class="va">f</span>, wrt <span class="op">=</span> <span class="st">"x"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu">f_grad</span><span class="op">(</span><span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="../reference/AnvlArray.html">nv_scalar</a></span><span class="op">(</span><span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; $x</span></span>
-<span><span class="co">#&gt; AnvlArray</span></span>
-<span><span class="co">#&gt;  2</span></span>
-<span><span class="co">#&gt;  4</span></span>
-<span><span class="co">#&gt; [ CPUf32{2} ]</span></span>
-<span><span class="fu">f_grad</span><span class="op">(</span><span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="../reference/AnvlArray.html">nv_scalar</a></span><span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; $x</span></span>
-<span><span class="co">#&gt; AnvlArray</span></span>
-<span><span class="co">#&gt;  1</span></span>
-<span><span class="co">#&gt;  1</span></span>
-<span><span class="co">#&gt; [ CPUf32{2} ]</span></span></code></pre></div>
-<p>A loop with a fixed number of steps can be written with
-<code><a href="../reference/nv_scan.html">nv_scan()</a></code>. Below, <code>x</code> takes three steps of
-gradient descent on <span class="math inline">\(\sum_i x_i^2\)</span>,
-and we differentiate the loss it ends at with respect to the learning
-rate <code>lr</code>:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">loss_after_steps</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">lr</span>, <span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">step</span> <span class="op">&lt;-</span> \<span class="op">(</span><span class="va">x</span>, <span class="va">unused</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>carry <span class="op">=</span> <span class="va">x</span> <span class="op">-</span> <span class="va">lr</span> <span class="op">*</span> <span class="fl">2</span> <span class="op">*</span> <span class="va">x</span>, out <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
-<span>  <span class="va">x_final</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/nv_scan.html">nv_scan</a></span><span class="op">(</span><span class="va">x</span>, body <span class="op">=</span> <span class="va">step</span>, steps <span class="op">=</span> <span class="fl">3L</span><span class="op">)</span><span class="op">$</span><span class="va">carry</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">x_final</span><span class="op">^</span><span class="fl">2L</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gradient.html">gradient</a></span><span class="op">(</span><span class="va">loss_after_steps</span>, wrt <span class="op">=</span> <span class="st">"lr"</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="fu"><a href="../reference/AnvlArray.html">nv_scalar</a></span><span class="op">(</span><span class="fl">0.1</span><span class="op">)</span>, <span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; $lr</span></span>
-<span><span class="co">#&gt; AnvlArray</span></span>
-<span><span class="co">#&gt;  -19.6608</span></span>
-<span><span class="co">#&gt; [ CPUf32{} ]</span></span></code></pre></div>
-<p><code><a href="../reference/nv_while.html">nv_while()</a></code>, in contrast, cannot be differentiated. Its
-number of iterations is only known when the program runs, so there is no
-fixed size for the intermediate states that computing the gradient needs
-to keep. Where the number of iterations is known, use
-<code><a href="../reference/nv_scan.html">nv_scan()</a></code> instead. Where the derivative of what a loop
-computes has a formula of its own, <code><a href="../reference/prim_custom_gradient.html">prim_custom_gradient()</a></code>
-attaches it.</p>
-</div>
-<div class="section level2">
-<h2 id="limitations">Limitations<a class="anchor" aria-label="anchor" href="#limitations"></a>
-</h2>
-<ul>
-<li>{anvl} only implements <em>reverse-mode</em> differentiation, which
-is efficient for functions with many inputs and a single scalar output,
-such as losses. Forward mode differentiation is currently not
-supported.</li>
-<li>Higher-order derivatives, such as Hessians, are currently not really
-supported.</li>
-<li>Not every primitive has a derivative yet, so some functions cannot
-be differentiated. The <em>Pullback</em> column of the <a href="primitives.html">Primitives Reference</a> shows which primitives
-implement it. If a derivative is missing and you need it, you can add a
-pullback rule to the primitive yourself, as shown in the <a href="extending_primitive.html#step-3-add-the-pullback-rule">add the
-pullback rule</a> step of the Adding a Primitive article.</li>
-</ul>
-</div>
-<div class="section level2">
-<h2 id="how-it-works">How It Works<a class="anchor" aria-label="anchor" href="#how-it-works"></a>
-</h2>
-<p>See the <a href="internals.html#transforming-graphs-into-other-graphs">transforming
+<p>For how {anvl} computes derivatives, see the <a href="internals.html#transforming-graphs-into-other-graphs">transforming
 graphs into other graphs</a> and <a href="internals.html#gradient"><code>gradient()</code></a> sections of
-the internals article for how {anvl} computes gradients, and the <a href="extending_primitive.html">Adding a Primitive</a> article for how
-to write a pullback rule.</p>
+the internals article, and for how to write the derivative rules of a
+primitive, the <a href="extending_primitive.html">Adding a Primitive</a>
+article.</p>
+<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="ref-griewank2008evaluating" class="csl-entry">
+Griewank, Andreas, and Andrea Walther. 2008. <em>Evaluating Derivatives:
+Principles and Techniques of Algorithmic Differentiation</em>. 2nd ed.
+<span>Society for Industrial and Applied Mathematics</span>. <a href="https://doi.org/10.1137/1.9780898717761" class="external-link">https://doi.org/10.1137/1.9780898717761</a>.
 </div>
-  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
-    </nav></aside>
+</div>
+  </main>
 </div>
 
 

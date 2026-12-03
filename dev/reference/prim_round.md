@@ -34,6 +34,8 @@ Has `x`'s data type and shape.
 
 - `pullback`
 
+- `pushforward`
+
 - `vectorize`
 
 ## StableHLO

@@ -4,11 +4,15 @@ Evaluate `.f` at the arguments `...` and return its pullback: the
 function that takes a cotangent of the result and returns the
 corresponding cotangent back to the arguments, by reverse-mode automatic
 differentiation. That is the cotangent times the Jacobian of `.f`, the
-vector-Jacobian product. Where
-[`gradient()`](https://r-xla.github.io/anvl/dev/reference/gradient.md)
-differentiates a function that returns a single float scalar, a pullback
-differentiates one with any result: it gives the gradient of the sum of
-the result's elements, each weighted by its cotangent.
+vector-Jacobian product.
+
+For \\f: \mathbb{R}^n \to \mathbb{R}^m\\, whose Jacobian \\J_f(x)\\ at
+\\x\\ is the \\m \times n\\ matrix of the derivatives \\\partial f_i /
+\partial x_j\\, the pullback at \\x\\ is the linear map \$\$w \mapsto
+J_f(x)^\top w\$\$ from a cotangent \\w \in \mathbb{R}^m\\ of the result
+to the gradient of the weighted sum \\\sum_i w_i f_i(x)\\. With the
+\\i\\-th unit vector as \\w\\, it gives the \\i\\-th row of the
+Jacobian.
 
 - `pullback()` returns only the pullback.
 

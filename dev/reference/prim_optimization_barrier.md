@@ -42,6 +42,8 @@ preserved.
 
 - `pullback`
 
+- `pushforward`
+
 - `vectorize`
 
 ## StableHLO

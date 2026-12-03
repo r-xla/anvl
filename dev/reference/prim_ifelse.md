@@ -48,6 +48,8 @@ agreed on.
 
 - `pullback`
 
+- `pushforward`
+
 - `vectorize`
 
 ## StableHLO

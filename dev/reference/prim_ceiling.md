@@ -30,6 +30,8 @@ Has the input's shape and data type.
 
 - `pullback`
 
+- `pushforward`
+
 - `vectorize`
 
 ## StableHLO

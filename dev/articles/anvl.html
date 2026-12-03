@@ -127,7 +127,7 @@
 on the CPU or a GPU. Programs are ordinary R functions that operate on
 arrays, and {anvl} adds two things on top: it can compile a function so
 that it runs much faster than the R interpreter would run it, and it can
-compute the gradients of a function automatically. In return, the code
+compute the derivatives of a function automatically. In return, the code
 has to be written in a slightly more restricted style than usual R code.
 In this article, you will learn the basics by fitting a linear model. If
 you have experience with JAX in Python, you should feel right at
@@ -399,7 +399,11 @@ parameter:</p>
 <span><span class="co">## AnvlArray</span></span>
 <span><span class="co">##  2.1543</span></span>
 <span><span class="co">## [ CPUf32{} ]</span></span></code></pre>
-<p>For more on <code><a href="../reference/gradient.html">gradient()</a></code>, see the <a href="autodiff.html">Automatic Differentiation</a> article.</p>
+<p><code><a href="../reference/gradient.html">gradient()</a></code> is a special case of <code><a href="../reference/pullback.html">pullback()</a></code>,
+which differentiates a function with any result in reverse mode.
+<code><a href="../reference/pushforward.html">pushforward()</a></code> differentiates in forward mode instead, which
+suits functions with few inputs and many outputs. The <a href="autodiff.html">Automatic Differentiation</a> article explains both
+modes.</p>
 <p>Now we can write a gradient descent step that updates the parameters.
 We keep them together in a <code>weights</code> list, as jitted
 functions can take and return (nested) lists of arrays:</p>

@@ -11,7 +11,9 @@ automatic differentiation
 ([`gradient()`](https://r-xla.github.io/anvl/dev/reference/gradient.md),
 [`value_and_gradient()`](https://r-xla.github.io/anvl/dev/reference/gradient.md),
 [`pullback()`](https://r-xla.github.io/anvl/dev/reference/pullback.md),
-[`value_and_pullback()`](https://r-xla.github.io/anvl/dev/reference/pullback.md)).
+[`value_and_pullback()`](https://r-xla.github.io/anvl/dev/reference/pullback.md),
+[`pushforward()`](https://r-xla.github.io/anvl/dev/reference/pushforward.md),
+[`value_and_pushforward()`](https://r-xla.github.io/anvl/dev/reference/pushforward.md)).
 
 ## Commands
 
@@ -256,9 +258,9 @@ graphs and error messages name a function the reader can look up.
 `new_primitive(tags = )`, a plain
 [`character()`](https://rdrr.io/r/base/character.html) for internal use
 that says what kind of operation it is (the tags in use,
-`"elementwise"`, `"reduction"` and `"cumulative"`, are listed in
-`R/primitive.R`); a rule shared by every primitive of a kind, or derived
-from another of their rules, is assigned from the tag
+`"elementwise"`, `"reduction"`, `"cumulative"` and `"linear"`, are
+listed in `R/primitive.R`); a rule shared by every primitive of a kind,
+or derived from another of their rules, is assigned from the tag
 (`primitives_tagged()`), so a new primitive of that kind gets it without
 being added to a list.
 [`new_primitive()`](https://r-xla.github.io/anvl/dev/reference/new_primitive.md)
@@ -281,6 +283,17 @@ only `side_effect_fork()` calls). Interpretation rules are accessed via
   (and
   [`gradient()`](https://r-xla.github.io/anvl/dev/reference/gradient.md),
   which builds on it) uses the `pullback` rule.
+- **`pushforward`** – Forward-mode rules for
+  [`pushforward()`](https://r-xla.github.io/anvl/dev/reference/pushforward.md)
+  (engine in `R/pushforward.R`): a
+  `function(inputs, outputs, tangents, params)` returning one tangent
+  per output, `NULL` for a zero. A `NULL` input tangent is a zero too. A
+  primitive tagged `"elementwise"` gets its pushforward rule from its
+  pullback rule in `R/rules-pushforward.R`: its derivative is diagonal,
+  so the pullback rule applied to a tangent gives that tangent’s
+  pushforward. A primitive tagged `"linear"` – linear in its float
+  operands, its other operands, such as start indices, held fixed – gets
+  one that applies the primitive itself to the tangents.
 - **`quickr`** – R-native lowering rules in `R/rules-quickr.R` for the
   quickr backend.
 - **`vectorize`** – Batching rules for
@@ -402,6 +415,16 @@ Each rule of each primitive should be tested. Tests are organized as:
   `inst/extra-tests/test-primitives-stablehlo-torch.R`
 - `tests/testthat/test-primitives-pullback.R` – sources
   `inst/extra-tests/test-primitives-pullback-torch.R`
+- `tests/testthat/test-primitives-pushforward.R` – an autotest: every
+  primitive with a pushforward rule of its own needs an entry in
+  `pushforward_cases` (inputs from its domain, the arguments to
+  differentiate), and each entry is checked against the pullback: every
+  element of the tangent `J t` against `<J^T e_i, t>`, and
+  forward-over-reverse against reverse-over-reverse (the Hessian is
+  symmetric). A rule derived from a tag (`"elementwise"` or `"linear"`)
+  needs no entry: one example of each (`prim_mul`, `prim_concatenate`)
+  checks the derivation itself. torch has no forward mode to compare
+  with.
 - `tests/testthat/test-primitives-vectorize.R` – every vectorize rule
   through `autotest_vectorize()` (`helper-vectorize.R`), which compares
   against applying the primitive slice by slice

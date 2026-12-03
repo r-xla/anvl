@@ -120,7 +120,7 @@
 <p>Package website: <a href="https://r-xla.github.io/anvl/">release</a> | <a href="https://r-xla.github.io/anvl/dev/">dev</a></p>
 <!-- badges: start -->
 
-<p>Accelerated array computing and code transformations for R, allowing you to run numerical programs at the speed of light. The package supports just-in-time (JIT) compilation for very fast execution and reverse-mode automatic differentiation. Programs can run on CPU and NVIDIA GPU.</p>
+<p>Accelerated array computing and code transformations for R, allowing you to run numerical programs at the speed of light. The package supports just-in-time (JIT) compilation for very fast execution and automatic differentiation in reverse and forward mode. Programs can run on CPU and NVIDIA GPU.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
@@ -140,7 +140,7 @@
 <li>
 <strong>Compilation.</strong> {anvl} converts R functions into an optimized program via XLA – the same compiler that powers JAX and TensorFlow. Due to the compilation step, resulting programs can be faster compared to implementing them in <a href="https://torch.mlverse.org" class="external-link">{torch}</a>.</li>
 <li>
-<strong>Function transformation.</strong> Programmatically derive new functions from existing ones. Reverse-mode automatic differentiation via <code><a href="reference/gradient.html">gradient()</a></code> returns the derivative of a function as another R function, and <code><a href="reference/vectorize.html">vectorize()</a></code> maps a function written for a single instance over a whole batch.</li>
+<strong>Function transformation.</strong> Programmatically derive new functions from existing ones. Automatic differentiation returns the derivative of a function as another R function – in reverse mode via <code><a href="reference/pullback.html">pullback()</a></code>, in forward mode via <code><a href="reference/pushforward.html">pushforward()</a></code> – and <code><a href="reference/vectorize.html">vectorize()</a></code> maps a function written for a single instance over a whole batch.</li>
 <li>
 <strong>Hardware portability.</strong> The same code runs on CPU or GPU.</li>
 </ul>
@@ -185,8 +185,15 @@
 <span><span class="co">#&gt; AnvlArray</span></span>
 <span><span class="co">#&gt;  1</span></span>
 <span><span class="co">#&gt; [ CPUf32{} ]</span></span></code></pre></div>
-<p>By default, floats use <code>f32</code> precision in {anvl} because of its speed advantage on GPUs. Changing this default to double-precision is possible via the <code>anvl.default_dtypes</code> option:</p>
+<p>Forward mode computes the derivative in one direction instead: <code><a href="reference/pushforward.html">pushforward()</a></code> returns a function that takes a tangent of the arguments to the tangent of the result. Here, it is the derivative of <code>f</code> with respect to <code>a</code>:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">d_jit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">a</span>, <span class="va">b</span>, <span class="va">x</span><span class="op">)</span> <span class="fu"><a href="reference/pushforward.html">pushforward</a></span><span class="op">(</span><span class="va">f</span>, <span class="va">a</span>, <span class="va">b</span>, <span class="va">x</span><span class="op">)</span><span class="op">(</span>a <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">d_jit</span><span class="op">(</span><span class="va">a</span>, <span class="va">b</span>, <span class="va">x</span><span class="op">)</span></span>
+<span><span class="co">#&gt; AnvlArray</span></span>
+<span><span class="co">#&gt;  3</span></span>
+<span><span class="co">#&gt; [ CPUf32{} ]</span></span></code></pre></div>
+<p>By default, floats use <code>f32</code> precision in {anvl} because of its speed advantage on GPUs. Changing this default to double-precision is possible via the <code>anvl.default_dtypes</code> option:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/local_default_dtypes.html">with_default_dtypes</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>float <span class="op">=</span> <span class="st">"f64"</span><span class="op">)</span>, <span class="op">{</span></span>
 <span>  <span class="fu"><a href="reference/nv_add.html">nv_add</a></span><span class="op">(</span><span class="va">pi</span>, <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span>

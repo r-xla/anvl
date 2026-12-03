@@ -4,7 +4,7 @@
 the CPU or a GPU. Programs are ordinary R functions that operate on
 arrays, and {anvl} adds two things on top: it can compile a function so
 that it runs much faster than the R interpreter would run it, and it can
-compute the gradients of a function automatically. In return, the code
+compute the derivatives of a function automatically. In return, the code
 has to be written in a slightly more restricted style than usual R code.
 In this article, you will learn the basics by fitting a linear model. If
 you have experience with JAX in Python, you should feel right at home.
@@ -366,11 +366,15 @@ model_loss_grad(X, beta, alpha, y)
     ##  2.1543
     ## [ CPUf32{} ]
 
-For more on
-[`gradient()`](https://r-xla.github.io/anvl/dev/reference/gradient.md),
-see the [Automatic
+[`gradient()`](https://r-xla.github.io/anvl/dev/reference/gradient.md)
+is a special case of
+[`pullback()`](https://r-xla.github.io/anvl/dev/reference/pullback.md),
+which differentiates a function with any result in reverse mode.
+[`pushforward()`](https://r-xla.github.io/anvl/dev/reference/pushforward.md)
+differentiates in forward mode instead, which suits functions with few
+inputs and many outputs. The [Automatic
 Differentiation](https://r-xla.github.io/anvl/dev/articles/autodiff.md)
-article.
+article explains both modes.
 
 Now we can write a gradient descent step that updates the parameters. We
 keep them together in a `weights` list, as jitted functions can take and

@@ -32,6 +32,13 @@
 ### Features
 
 - New
+  [`pushforward()`](https://r-xla.github.io/anvl/dev/reference/pushforward.md)
+  and
+  [`value_and_pushforward()`](https://r-xla.github.io/anvl/dev/reference/pushforward.md)
+  differentiate in forward mode: they return the pushforward of a
+  function, which takes a tangent of the arguments to that of the
+  result.
+- New
   [`nv_split_rng_states()`](https://r-xla.github.io/anvl/dev/reference/nv_split_rng_states.md)
   splits `n` random states off a random state.
 - New [`shp()`](https://r-xla.github.io/anvl/dev/reference/shp.md)

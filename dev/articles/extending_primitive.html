@@ -460,6 +460,23 @@ gradients are needed</li>
 if not required).</p>
 <p>Note that the pullback rule will only be called if at least one input
 gradient is required, so this can be assumed.</p>
+<p>A primitive like <code>prim_repeat_along()</code>, whose result is
+not computed element by element, needs a <code>pushforward</code> rule
+of its own for forward-mode differentiation with
+<code><a href="../reference/pushforward.html">pushforward()</a></code>. It is a
+<code>function(inputs, outputs, tangents, params)</code> that returns
+one tangent per output, or <code>NULL</code> for a zero one, where
+<code>tangents</code> holds one tangent per input, <code>NULL</code> for
+an input no tangent reaches. <code>prim_repeat_along()</code> is linear,
+so the tangent of its result repeats the tangent of its input:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">prim_repeat_along</span><span class="op">[[</span><span class="st">"pushforward"</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">inputs</span>, <span class="va">outputs</span>, <span class="va">tangents</span>, <span class="va">params</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu">prim_repeat_along</span><span class="op">(</span><span class="va">tangents</span><span class="op">[[</span><span class="fl">1L</span><span class="op">]</span><span class="op">]</span>, times <span class="op">=</span> <span class="va">params</span><span class="op">$</span><span class="va">times</span>, axis <span class="op">=</span> <span class="va">params</span><span class="op">$</span><span class="va">axis</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p>The elementwise primitives of {anvl}, such as
+<code><a href="../reference/prim_sin.html">prim_sin()</a></code>, need no such rule of their own: theirs is
+derived from their pullback rule, because their derivative is
+diagonal.</p>
 <div class="section level4">
 <h4 id="optional-alternative-forward-rule">Optional: alternative-forward rule<a class="anchor" aria-label="anchor" href="#optional-alternative-forward-rule"></a>
 </h4>
@@ -473,19 +490,19 @@ which inputs need a gradient –, emits whatever forward primitives it
 likes via the normal <code>prim_*</code> callables, and returns a list
 with the primal outputs and a <code>backward</code> closure.
 Intermediates flow from forward to backward via R’s lexical scoping:</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>prim_<span class="sc">&lt;</span>name<span class="sc">&gt;</span>[[<span class="st">"pullback"</span>]] <span class="ot">&lt;-</span> <span class="fu">rule_pullback</span>(<span class="at">forward =</span> <span class="cf">function</span>(inputs, params, required) {</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>  x <span class="ot">&lt;-</span> inputs[[<span class="dv">1</span><span class="dt">L</span>]]</span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>  y <span class="ot">&lt;-</span> <span class="fu">prim_some_op</span>(x)        <span class="co"># forward emit 1</span></span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>  z <span class="ot">&lt;-</span> <span class="fu">prim_other_op</span>(x, y)    <span class="co"># forward emit 2; both `x` and `y` captured</span></span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>  <span class="fu">list</span>(</span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>    <span class="at">outputs  =</span> <span class="fu">list</span>(z),       <span class="co"># one box per output of the original statement</span></span>
-<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>    <span class="at">backward =</span> <span class="cf">function</span>(inputs, outputs, grads, params, required) {</span>
-<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>      <span class="co"># `x` is also available via `inputs`; what lexical capture buys us is</span></span>
-<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>      <span class="co"># access to intermediates like `y` that the framework doesn't pass in.</span></span>
-<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a>      ...</span>
-<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a>    }</span>
-<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a>  )</span>
-<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a>})</span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>prim_<span class="sc">&lt;</span>name<span class="sc">&gt;</span>[[<span class="st">"pullback"</span>]] <span class="ot">&lt;-</span> <span class="fu">rule_pullback</span>(<span class="at">forward =</span> <span class="cf">function</span>(inputs, params, required) {</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>  x <span class="ot">&lt;-</span> inputs[[<span class="dv">1</span><span class="dt">L</span>]]</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>  y <span class="ot">&lt;-</span> <span class="fu">prim_some_op</span>(x)        <span class="co"># forward emit 1</span></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>  z <span class="ot">&lt;-</span> <span class="fu">prim_other_op</span>(x, y)    <span class="co"># forward emit 2; both `x` and `y` captured</span></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>  <span class="fu">list</span>(</span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>    <span class="at">outputs  =</span> <span class="fu">list</span>(z),       <span class="co"># one box per output of the original statement</span></span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>    <span class="at">backward =</span> <span class="cf">function</span>(inputs, outputs, grads, params, required) {</span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>      <span class="co"># `x` is also available via `inputs`; what lexical capture buys us is</span></span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a>      <span class="co"># access to intermediates like `y` that the framework doesn't pass in.</span></span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a>      ...</span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a>    }</span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a>  )</span>
+<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a>})</span></code></pre></div>
 <p>The <code>backward</code> closure shares the same signature as the
 backward-only form. Intermediates that aren’t passed in (like
 <code>y</code> above) flow in via lexical capture. The forward must
@@ -513,7 +530,7 @@ is mapped over carries the batch axis as its last axis. Most primitives
 already work on an extra trailing axis, and a parameter that names an
 axis still names the same one. <code>prim_repeat_along()</code> is such
 a primitive, so its rule declares nothing:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">prim_repeat_along</span><span class="op">[[</span><span class="st">"vectorize"</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rule_vectorize.html">rule_vectorize</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>A primitive with a parameter that has an entry per axis, or a shape,
 declares how it changes,
@@ -531,7 +548,7 @@ parameters. A primitive this does not fit passes a function of its own,
 An example is <code>prim_add</code> vs <code>nv_add</code>, where the
 latter promotes its operands to a common data type before calling into
 the former:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/nv_add.html">nv_add</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fl">2</span><span class="op">:</span><span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; AnvlArray</span></span>
 <span><span class="co">#&gt;  2.5000</span></span>
@@ -549,7 +566,7 @@ the former:</p>
 not too low-level (for it to be generally useful), so we can just
 reassign the <code>prim_*</code> function to an <code>nv_*</code>
 function:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">nv_repeat_along</span> <span class="op">&lt;-</span> <span class="va">prim_repeat_along</span></span></code></pre></div>
 <p>Note that in the <code>nv_*</code> wrapper function, the input may
 still be a bare R value – one that has no data type yet (see
@@ -564,7 +581,7 @@ value, because there is nothing to report until it is used.</p>
 </h3>
 <p>You can now use the primitive, both eagerly and inside a larger
 JIT-compiled function:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span>, shape <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co"># Eager call -- works because prim_repeat_along is itself jit-compiled.</span></span>
 <span><span class="fu">prim_repeat_along</span><span class="op">(</span><span class="va">x</span>, times <span class="op">=</span> <span class="fl">2L</span>, axis <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span></span>
@@ -581,7 +598,7 @@ JIT-compiled function:</p>
 <span><span class="co">#&gt;  3 3</span></span>
 <span><span class="co">#&gt; [ CPUf32{3,2} ]</span></span></code></pre></div>
 <p>And compute gradients through it.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">f</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">repeated</span> <span class="op">&lt;-</span> <span class="fu">prim_repeat_along</span><span class="op">(</span><span class="va">x</span>, times <span class="op">=</span> <span class="fl">2L</span>, axis <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">repeated</span><span class="op">)</span></span>
@@ -596,7 +613,7 @@ JIT-compiled function:</p>
 <span><span class="co">#&gt; [ CPUf32{3,1} ]</span></span></code></pre></div>
 <p>And map it over a batch with <code><a href="../reference/vectorize.html">vectorize()</a></code>, here over the
 columns of a matrix, each of which is repeated:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">4</span>, <span class="fl">5</span>, <span class="fl">6</span><span class="op">)</span>, shape <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="fu"><a href="../reference/vectorize.html">vectorize</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu">prim_repeat_along</span><span class="op">(</span><span class="va">x</span>, times <span class="op">=</span> <span class="fl">2L</span>, axis <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="va">m</span><span class="op">)</span></span>
 <span><span class="co">#&gt; AnvlArray</span></span>
