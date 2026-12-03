@@ -2916,7 +2916,8 @@ prim_scan <- new_primitive(
 #'
 #' `rule` replaces reverse mode only: [pushforward()] differentiates the
 #' operations of `fn`, with respect to `args` and to what `fn` closes over
-#' alike.
+#' alike. The tangent is computed with those operations, so [gradient()] of it
+#' differentiates them in reverse mode, not `rule`.
 #' @templateVar primitive_id custom_gradient
 #' @template section_rules
 #' @section StableHLO:

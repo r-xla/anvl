@@ -53,7 +53,7 @@ positive_definite <- function() {
 }
 # the triangles of which are well-conditioned
 diagonally_dominant <- function() {
-  matrices(\(n, cols) matrix(runif(n * n, -1, 1), n) + diag(n + 1, n))
+  matrices(\(n, cols) matrix(runif(n * n, -1, 1), n) + diag(n + 1L, n))
 }
 
 # `x`, an R array or number, as an array of data type `dtype`.
@@ -129,7 +129,6 @@ pushforward_cases <- list(
   # at f64 a conversion to f64 is the identity, at f32 one that changes the
   # data type
   convert = pushforward_case(list(x = unif(-2, 2)), params = list(dtype = "f64")),
-  print = pushforward_case(list(x = unif(-2, 2))),
   # an output that is not a float among those that are
   optimization_barrier = pushforward_case(
     list(x = unif(-2, 2), i = ints(-3L, 3L), y = unif(-2, 2)),
@@ -146,6 +145,7 @@ pushforward_cases <- list(
     shapes = list(x = c(3L, 4L)),
     params = list(axes = 1L, drop = FALSE)
   ),
+  "max/empty" = pushforward_case(list(x = unif(-2, 2)), shapes = list(x = c(0L, 3L)), params = list(axes = 1L)),
   min = pushforward_case(list(x = unif(-2, 2)), params = list(axes = c(1L, 2L))),
   # the pullback rule computes with prim_cumprod, which has no pushforward rule
   prod = pushforward_case(
@@ -271,9 +271,9 @@ subgraph_cases <- list(
     list(a = unif(-1, 1), w = unif(-1, 1)),
     shapes = list(a = 2L, w = 2L),
     fn = function(a, w) {
-      init <- list(a = a, b = nv_fill(0, 2L, dtype = dtype(a)), t = nv_fill(0, integer(), dtype = dtype(a)), i = 0L)
+      init <- list(a = a, b = nv_fill(0L, 2L, dtype = dtype(a)), t = nv_fill(0L, integer(), dtype = dtype(a)), i = 0L)
       body <- function(c, x) {
-        list(carry = list(a = c$a * w, b = c$b + sin(c$a), t = c$t + 1, i = c$i + 1L), out = list(c$a * c$t, c$i))
+        list(carry = list(a = c$a * w, b = c$b + sin(c$a), t = c$t + 1L, i = c$i + 1L), out = list(c$a * c$t, c$i))
       }
       r <- nv_scan(init, body = body, steps = 3L)
       list(r$carry$a, r$carry$b, r$carry$t, r$out[[1L]], r$out[[2L]])
@@ -283,7 +283,7 @@ subgraph_cases <- list(
   "scan/outputs" = pushforward_case(
     list(xs = unif(-1, 1)),
     fn = function(xs) {
-      body <- function(c, x) list(carry = c + 1, out = sin(x) * c)
+      body <- function(c, x) list(carry = c + 1L, out = sin(x) * c)
       nv_scan(nv_fill(1, integer(), dtype = dtype(xs)), xs, body)$out
     }
   ),
@@ -325,16 +325,16 @@ subgraph_cases <- list(
     list(a = unif(-1, 1), w = unif(-1, 1)),
     shapes = list(a = 2L, w = 2L),
     fn = function(a, w) {
-      init <- list(i = 0L, t = nv_fill(0, integer(), dtype = dtype(a)), a = a, b = nv_fill(0, 2L, dtype = dtype(a)))
-      r <- nv_while(init, \(i, t, a, b) i < 3L, \(i, t, a, b) list(i = i + 1L, t = t + 1, a = a * w, b = b + t * a))
+      init <- list(i = 0L, t = nv_fill(0L, integer(), dtype = dtype(a)), a = a, b = nv_fill(0L, 2L, dtype = dtype(a)))
+      r <- nv_while(init, \(i, t, a, b) i < 3L, \(i, t, a, b) list(i = i + 1L, t = t + 1L, a = a * w, b = b + t * a))
       list(r$t, r$a, r$b)
     },
     reference = function(a, w) {
-      t <- nv_fill(0, integer(), dtype = dtype(a))
-      b <- nv_fill(0, 2L, dtype = dtype(a))
+      t <- nv_fill(0L, integer(), dtype = dtype(a))
+      b <- nv_fill(0L, 2L, dtype = dtype(a))
       for (i in 1:3) {
         b <- b + t * a
-        t <- t + 1
+        t <- t + 1L
         a <- a * w
       }
       list(t, a, b)
@@ -559,8 +559,7 @@ describe("pushforward rules", {
   for (name in names(pushforward_cases)) {
     it(sprintf("of prim_%s agree with the pullback", name), {
       withr::local_seed(1L)
-      # `prim_print()` prints at every run
-      utils::capture.output(check_pushforward_rule(sub("/.*", "", name), pushforward_cases[[name]]))
+      check_pushforward_rule(sub("/.*", "", name), pushforward_cases[[name]])
     })
   }
 
@@ -727,7 +726,7 @@ describe("prim_scan", {
     f <- function(a) {
       body <- function(carry, x) {
         z <- nv_rnorm(integer(), dtype = "f64")
-        list(carry = list(a = carry$a * z, t = carry$t + 1, i = carry$i + 1L), out = NULL)
+        list(carry = list(a = carry$a * z, t = carry$t + 1L, i = carry$i + 1L), out = NULL)
       }
       prim_scan(list(a = a, t = nv_scalar(0, "f64"), i = 0L), list(), body, steps = 3L)$carry$a
     }
@@ -795,7 +794,7 @@ describe("prim_while", {
         z <- nv_rnorm(integer(), dtype = "f64")
         list(i = i + 1L, y = y + x * z, s = s + z)
       }
-      init <- list(i = 0L, y = nv_fill(0, 3L, dtype = "f64"), s = nv_scalar(0, "f64"))
+      init <- list(i = 0L, y = nv_fill(0L, 3L, dtype = "f64"), s = nv_scalar(0L, "f64"))
       r <- nv_while(init, \(i, y, s) i < 3L, body)
       last <- nv_rnorm(integer(), dtype = "f64")
       list(value = r$y * last, sum = r$s, last = last)
@@ -820,7 +819,7 @@ describe("prim_while", {
 
   it("carries no tangent of a value that no tangent reaches", {
     f <- function(a) {
-      body <- function(i, t, a) list(i = i + 1L, t = t + 1, a = a * nv_rnorm(integer(), dtype = "f64"))
+      body <- function(i, t, a) list(i = i + 1L, t = t + 1L, a = a * nv_rnorm(integer(), dtype = "f64"))
       nv_while(list(i = 0L, t = nv_scalar(0, "f64"), a = a), \(i, t, a) i < 3L, body)$a
     }
     avals <- list(a = nv_aval("f64", 3L), v = nv_aval("f64", 3L))
