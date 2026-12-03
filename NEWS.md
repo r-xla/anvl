@@ -36,8 +36,8 @@
 * `prim_qr()`, `prim_lu()`, `prim_svd()` and `prim_eigh()`, and with them
   `nv_qr()`, `nv_svd()` and `nv_eigh()`, take a batch of matrices, whose batch
   axes trail them, as `prim_chol()` and `prim_triangular_solve()` already do.
-* `gradient()` differentiates a batched Cholesky decomposition or triangular
-  solve.
+* `gradient()` and `pushforward()` differentiate a batched Cholesky or LU
+  decomposition or triangular solve.
 * `safetensors::safe_save_file()` writes `AnvlArray`s, and
   `safetensors::safe_load_file(framework = "anvl")` reads them.
 * The `"quickr"` backend accepts a raw payload in `nv_array()`.
