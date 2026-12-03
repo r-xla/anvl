@@ -17,6 +17,9 @@ unif <- function(lower, upper) {
 ints <- function(lower, upper) {
   function(shape) shaped(sample(lower:upper, prod(shape), replace = TRUE), shape)
 }
+fixed <- function(values) {
+  function(shape) shaped(values, shape)
+}
 normal <- function() {
   function(shape) shaped(rnorm(prod(shape)), shape)
 }
@@ -61,9 +64,31 @@ pushforward_case <- function(
   )
 }
 
+f64 <- function(...) nv_array(c(...), dtype = "f64")
+
 # The results of a primitive as an unnamed list, with one entry per output.
 as_outputs <- function(r) {
   if (is.list(r) && !is_arrayish(r)) unname(r) else list(r)
+}
+
+# `prim_scatter()` of rows of `update` into the rows of `x`, a 5x3, that
+# `indices` gives; an index of 9 is out of bounds.
+scatter_rows_case <- function(indices, update_fn, unique_indices = FALSE) {
+  pushforward_case(
+    list(x = unif(-2, 2), scatter_indices = fixed(indices), update = unif(-2, 2)),
+    wrt = c("x", "update"),
+    shapes = list(x = c(5L, 3L), scatter_indices = c(length(indices), 1L), update = c(length(indices), 3L)),
+    params = list(
+      update_window_axes = 2L,
+      inserted_window_axes = 1L,
+      x_batching_axes = integer(),
+      scatter_indices_batching_axes = integer(),
+      scatter_axes_to_x_axes = 1L,
+      index_vector_axis = 2L,
+      unique_indices = unique_indices,
+      update_fn = update_fn
+    )
+  )
 }
 
 # The pushforward rules of their own, named `<primitive>[/<variant>]`.
@@ -80,7 +105,50 @@ pushforward_cases <- list(
   ),
   which_max = pushforward_case(list(x = unif(-2, 2)), params = list(axis = 1L)),
   which_min = pushforward_case(list(x = unif(-2, 2)), params = list(axis = 2L)),
-  bitcast_convert = pushforward_case(list(x = unif(-2, 2)), params = list(dtype = "i64"))
+  bitcast_convert = pushforward_case(list(x = unif(-2, 2)), params = list(dtype = "i64")),
+  max = pushforward_case(list(x = unif(-2, 2)), shapes = list(x = c(3L, 4L)), params = list(axes = 2L)),
+  "max/keep" = pushforward_case(
+    list(x = unif(-2, 2)),
+    shapes = list(x = c(3L, 4L)),
+    params = list(axes = 1L, drop = FALSE)
+  ),
+  "max/empty" = pushforward_case(list(x = unif(-2, 2)), shapes = list(x = c(0L, 3L)), params = list(axes = 1L)),
+  min = pushforward_case(list(x = unif(-2, 2)), params = list(axes = c(1L, 2L))),
+  # the pullback rule computes with prim_cumprod, which has no pushforward rule
+  prod = pushforward_case(
+    list(x = unif(0.5, 1.5)),
+    shapes = list(x = c(3L, 4L)),
+    params = list(axes = 1L),
+    hvp = FALSE
+  ),
+  "prod/zero" = pushforward_case(
+    list(x = fixed(c(0.5, 0, 1.5, 0.8, 1.2, 0, 0.9, 1.1, 0, 0.7, 1.3, 0.6))),
+    shapes = list(x = c(3L, 4L)),
+    params = list(axes = 2L),
+    hvp = FALSE
+  ),
+  cummax = pushforward_case(list(x = unif(-2, 2)), shapes = list(x = c(4L, 3L)), params = list(axis = 1L)),
+  cummin = pushforward_case(list(x = unif(-2, 2)), shapes = list(x = c(3L, 4L)), params = list(axis = 2L)),
+  sort = pushforward_case(list(x = unif(-2, 2)), fn = function(x) prim_sort(list(x), axis = 2L)),
+  # the key and its payloads, one of them an integer without a tangent
+  "sort/payloads" = pushforward_case(
+    list(key = unif(-2, 2), payload = unif(-2, 2), index = ints(1L, 3L)),
+    wrt = c("key", "payload"),
+    fn = function(key, payload, index) prim_sort(list(key, payload, index), axis = 1L, decreasing = TRUE)
+  ),
+  top_k = pushforward_case(list(x = unif(-2, 2)), shapes = list(x = c(5L, 3L)), params = list(k = 3L, indices = TRUE)),
+  "top_k/values" = pushforward_case(
+    list(x = unif(-2, 2)),
+    shapes = list(x = c(5L, 3L)),
+    params = list(k = 2L, indices = FALSE)
+  ),
+  scatter = scatter_rows_case(c(4L, 2L), "replace", unique_indices = TRUE),
+  "scatter/replace" = scatter_rows_case(c(4L, 2L, 4L, 9L), "replace"),
+  "scatter/add" = scatter_rows_case(c(4L, 2L, 4L, 9L), "add"),
+  "scatter/sub" = scatter_rows_case(c(4L, 2L, 4L), "sub"),
+  "scatter/mul" = scatter_rows_case(c(4L, 2L, 9L), "mul", unique_indices = TRUE),
+  "scatter/max" = scatter_rows_case(c(4L, 2L, 4L, 9L), "max"),
+  "scatter/min" = scatter_rows_case(c(4L, 2L, 4L), "min")
 )
 
 # Whether the pushforward rule of `prim` is derived from its tags: from its
@@ -244,6 +312,33 @@ describe("pushforward rules", {
       check_pushforward_rule(sub("/.*", "", name), pushforward_cases[[name]])
     })
   }
+
+  it("of prim_scatter differentiate an update_fn given by name, with respect to the update of a multiplying one only with unique indices", {
+    scatter <- function(x, update, update_fn) {
+      prim_scatter(
+        x,
+        nv_array(matrix(c(2L, 2L)), dtype = "i32"),
+        update,
+        update_window_axes = integer(),
+        inserted_window_axes = 1L,
+        x_batching_axes = integer(),
+        scatter_indices_batching_axes = integer(),
+        scatter_axes_to_x_axes = 1L,
+        index_vector_axis = 2L,
+        update_fn = update_fn
+      )
+    }
+    push <- function(update_fn, ...) {
+      jit(function(x, update) {
+        pushforward(\(x, update) scatter(x, update, update_fn), x, update)(...)
+      })(nv_array(c(1, 2, 3), dtype = "f64"), nv_array(c(10, 20), dtype = "f64"))
+    }
+    expect_error(push(\(old, new) old + new, f64(1, 1, 1)), "not implemented for an `update_fn` that is a function")
+    expect_error(push("mul", NULL, f64(1, 1)), "needs `unique_indices = TRUE`")
+    # the tangent of `x` alone needs no unique indices: it is multiplied by
+    # both updates to its position
+    expect_equal(push("mul", f64(1, 1, 1)), f64(1, 200, 1))
+  })
 
   it("of prim_convert give no tangent to an integer result", {
     x <- nv_array(c(1.5, 2.5), dtype = "f64")
