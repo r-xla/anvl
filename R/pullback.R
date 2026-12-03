@@ -1,8 +1,10 @@
-check_wrt_arrayish <- function(args_flat, is_wrt_flat) {
+# Errors unless the leaves `args_flat` that `is_wrt_flat` selects can be
+# differentiated with respect to. `what` names the derivative for the messages.
+check_wrt_arrayish <- function(args_flat, is_wrt_flat, what = "gradient") {
   for (arg in args_flat[is_wrt_flat]) {
     if (!is_arrayish(arg)) {
       cli_abort(c(
-        "Cannot compute gradient with respect to non-array argument.",
+        "Cannot compute {what} with respect to non-array argument.",
         x = "Got {.cls {class(arg)}}"
       ))
     }
@@ -12,7 +14,7 @@ check_wrt_arrayish <- function(args_flat, is_wrt_flat) {
       # `repr()` on a data type gives stablehlo's spelling (`i1` for a
       # boolean); the pages speak anvl's, which `as.character()` gives.
       cli_abort(c(
-        "Can only compute gradient with respect to float arrays.",
+        "Can only compute {what} with respect to float arrays.",
         x = "Got {.val {as.character(dt)}}."
       ))
     }
@@ -24,7 +26,7 @@ check_wrt_arrayish <- function(args_flat, is_wrt_flat) {
     # Materializing it here would only hide that behind the default.
     if (has_no_dtype(arg)) {
       cli_abort(c(
-        "Cannot compute gradient with respect to a value that has no data type.",
+        "Cannot compute {what} with respect to a value that has no data type.",
         x = "It is an R {peek_r_type(arg)}, which takes its data type from the way the function body uses it (see {.code ?RData}).", # nolint
         i = "Give it one first, e.g. {.code nv_array(x, dtype = \"f32\")} or an explicit {.code nv_array(x, dtype = \"f64\")}, so the gradient's data type is the caller's choice." # nolint
       ))
@@ -38,15 +40,16 @@ peek_r_type <- function(x) {
 }
 
 # The leaves of the arguments `args` and their tree (see `flatten_args()`), and
-# which leaves belong to the arguments `wrt` names, as `is_wrt_flat`.
-prepare_gradient_args <- function(args, wrt) {
+# which leaves belong to the arguments `wrt` names, as `is_wrt_flat`. `what`
+# names the derivative for the messages.
+prepare_gradient_args <- function(args, wrt, what = "gradient") {
   prep <- flatten_args(args)
   prep$is_wrt_flat <- if (!is.null(wrt)) {
     pjrt::tree_leaf_mask(prep$in_tree, wrt)
   } else {
     rep(TRUE, length(prep$args_flat))
   }
-  check_wrt_arrayish(prep$args_flat, prep$is_wrt_flat)
+  check_wrt_arrayish(prep$args_flat, prep$is_wrt_flat, what)
   prep
 }
 
@@ -176,22 +179,29 @@ gradient_out_tree <- function(graph, wrt) {
   }
 }
 
-validate_gradient_output <- function(out_gvals) {
+# The single float scalar `out_gvals` holds, or an error. `what` names the
+# derivative for the messages.
+validate_gradient_output <- function(out_gvals, what = "gradient") {
   if (length(out_gvals) != 1L) {
-    cli_abort("gradient can only be computed for functions that return a single output")
+    cli_abort("{what} can only be computed for functions that return a single output")
   }
   out <- out_gvals[[1L]]
   if (!identical(shape(out$aval), integer())) {
-    cli_abort("gradient can only be computed for functions that return a scalar")
+    cli_abort("{what} can only be computed for functions that return a scalar")
   }
   dt <- out$aval$dtype
   if (!is_dtype_float(dt)) {
     cli_abort(c(
-      x = "gradient can only be computed for functions that return float scalar",
+      x = "{what} can only be computed for functions that return float scalar",
       i = "Got dtype={.field {as.character(dt)}}"
     ))
   }
   out
+}
+
+# The derivative the transformation `fn` computes, for messages.
+derivative_name <- function(fn) {
+  switch(fn, jacobian = "Jacobian", hessian = "Hessian", "gradient")
 }
 
 # The cotangent reverse mode starts from for the scalar output `out`: its
@@ -636,12 +646,12 @@ value_and_gradient <- function(f, wrt = NULL) {
 
 # gradient() / value_and_gradient() (named by `fn`) at the call's arguments:
 # the pullback of `f` with respect to the arguments `wrt` names, applied to a 1
-# for its value.
+# for its value. `hessian()` computes its gradient with this too.
 trace_value_and_grad <- function(f, args, wrt, fn, call = rlang::caller_env()) {
-  prep <- prepare_gradient_args(args, wrt)
+  prep <- prepare_gradient_args(args, wrt, derivative_name(fn))
   assert_in_trace(fn, call = call)
   out <- trace_pullback(f, prep, fn)
-  value <- validate_gradient_output(lapply(flatten(out$value), \(box) box$gnode))
+  value <- validate_gradient_output(lapply(flatten(out$value), \(box) box$gnode), derivative_name(fn))
   seed <- gradient_seed(current_descriptor(), value)
   grad <- out$pullback(unflatten(build_tree(out$value), list(seed)))
   list(value = out$value, grad = if (is.null(wrt)) grad else grad[names(grad) %in% wrt])
@@ -668,8 +678,8 @@ trace_value_and_grad <- function(f, args, wrt, fn, call = rlang::caller_env()) {
 #' * `value_and_pullback()` returns both the result of `.f` and its pullback.
 #'
 #' `.f` runs once, when `pullback()` is called. The pullback can be called more
-#' than once, e.g. with every unit vector to build a Jacobian row by row, as
-#' [`jacobian()`] does.
+#' than once, e.g. with every unit vector to build a Jacobian row by row.
+#' [`jacobian()`] pulls back all of them at once, with [`vectorize()`].
 #' @param .f (`function`)\cr
 #'   Function to differentiate. It can return any (nested) list of arrays.
 #' @param ... (any)\cr
@@ -759,7 +769,7 @@ trace_pullback <- function(f, prep, fn, call = rlang::caller_env()) {
     assert_called_within(traced$enclosing, "pullback", fn)
     cts <- flatten_cotangent(value, cotangent, graph$out_tree, call = rlang::current_env())
     pulled <- vector("list", length(prep$args_flat))
-    pulled[prep$is_wrt_flat] <- pull_flat(cts)
+    pulled[prep$is_wrt_flat] <- traced$res$pullback(cts)
     unflatten(prep$in_tree, pulled)
   }
   list(

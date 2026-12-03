@@ -13,7 +13,8 @@ Function to differentiate. Must return a single float scalar.}
 \item{wrt}{(\code{character} | \code{integer} | \code{NULL})\cr
 Names or positions of the arguments to differentiate with respect to, as
 for \code{\link[=gradient]{gradient()}}: float arrays, or lists of them, passed as arrays with
-a data type. If \code{NULL} (the default), all arguments.}
+a data type. If \code{NULL} (the default), all arguments, which must all be
+float arrays in that case.}
 }
 \value{
 (\code{function})\cr

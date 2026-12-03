@@ -2,8 +2,8 @@
 #' @description
 #' Return a new function that computes the Jacobian of `f`: the derivative of
 #' every element of its value with respect to every element of its arguments.
-#' `f` can return any value, an array or a (nested) list of arrays. The
-#' returned function has the same signature as `f`.
+#' `f` can return an array or a (nested) list of arrays. The returned function
+#' has the same signature as `f`.
 #'
 #' `mode` says how the Jacobian is computed. `"backward"` pulls back a unit
 #' cotangent for every element of the value (see [`pullback()`]), and
@@ -16,7 +16,8 @@
 #' @param wrt (`character` | `integer` | `NULL`)\cr
 #'   Names or positions of the arguments to differentiate with respect to, as
 #'   for [`gradient()`]: float arrays, or lists of them, passed as arrays with
-#'   a data type. If `NULL` (the default), all arguments.
+#'   a data type. If `NULL` (the default), all arguments, which must all be
+#'   float arrays in that case.
 #' @param mode (`character(1)`)\cr
 #'   `"backward"` (the default) or `"forward"`: how to compute the Jacobian,
 #'   see Description.
@@ -88,7 +89,8 @@ jacobian <- function(f, wrt = NULL, mode = "backward") {
 hessian <- function(f, wrt = NULL) {
   assert_function(f)
   wrt <- resolve_transformation_args(f, wrt, "wrt")
-  jacobian_fn(gradient(f, wrt), wrt, "forward", "hessian")
+  grad <- transformation_fn(f, function(args) trace_value_and_grad(f, args, wrt, "hessian")$grad)
+  jacobian_fn(grad, wrt, "forward", "hessian")
 }
 
 # The function `jacobian()` or `hessian()` (named by `fn`) returns for `f`.
@@ -102,7 +104,7 @@ jacobian_fn <- function(f, wrt, mode, fn) {
 # The Jacobian of `f` at the arguments `args` of the call, with respect to the
 # arguments `wrt` names, in the mode `mode` (see `jacobian()`).
 trace_jacobian <- function(f, args, wrt, mode, fn) {
-  prep <- prepare_gradient_args(args, wrt)
+  prep <- prepare_gradient_args(args, wrt, derivative_name(fn))
   wrt_leaves <- prep$args_flat[prep$is_wrt_flat]
   traced <- if (mode == "backward") trace_pullback(f, prep, fn)$flat else trace_pushforward(f, prep, fn)$flat
   is_float <- vapply(traced$value, \(v) is_dtype_float(dtype(v)), logical(1L))

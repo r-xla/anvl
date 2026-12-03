@@ -48,11 +48,8 @@ describe("jacobian", {
     # the element of the value at [i, j] depends on that of x at [i, j] alone
     expect_equal(dim(backward$x), c(2L, 3L, 2L, 3L))
     expected <- array(0, c(2L, 3L, 2L, 3L))
-    for (i in 1:2) {
-      for (j in 1:3) {
-        expected[i, j, i, j] <- exp(x[i, j]) * 1.5 - 1 / 1.5
-      }
-    }
+    idx <- which(array(TRUE, c(2L, 3L)), arr.ind = TRUE)
+    expected[cbind(idx, idx)] <- exp(x[idx]) * 1.5 - 1 / 1.5
     expect_equal(backward$x, expected, tolerance = 1e-12)
     expect_equal(backward$s, exp(x) + x / 1.5^2, tolerance = 1e-12)
   })
@@ -64,6 +61,7 @@ describe("jacobian", {
       out <- as_arrays(jit(jacobian(f, mode = mode))(x))
       expect_equal(out$sq$x, diag(c(2, 4)))
       expect_equal(out$nested$sin$x, diag(cos(c(1, 2))))
+      expect_named(out$nested, c("sin", "positive"))
       expect_null(out$nested$positive)
     }
   })
@@ -124,6 +122,14 @@ describe("jacobian", {
     }
   })
 
+  it("names the Jacobian in the errors about its arguments", {
+    f <- function(x, k) x * 2
+    expect_error(
+      jit(jacobian(f))(nv_array(c(1, 2), dtype = "f64"), nv_array(1L)),
+      "Can only compute Jacobian with respect to float arrays"
+    )
+  })
+
   it("refuses an unknown mode", {
     expect_error(jacobian(function(x) x, mode = "sideways"), "mode")
   })
@@ -167,6 +173,15 @@ describe("hessian", {
     expect_named(out, "x")
     expect_named(out$x, "x")
     expect_equal(as_array(out$x$x), diag(c(6, 8)))
+  })
+
+  it("names the Hessian in the errors about its arguments and its value", {
+    x <- nv_array(c(1, 2), dtype = "f64")
+    expect_error(
+      jit(hessian(function(x, k) sum(x)))(x, nv_array(1L)),
+      "Can only compute Hessian with respect to float arrays"
+    )
+    expect_error(jit(hessian(function(x) x))(x), "Hessian can only be computed for functions that return a scalar")
   })
 
   it("must be called inside jit", {

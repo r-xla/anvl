@@ -13,7 +13,8 @@ Function to differentiate. It can return any (nested) list of arrays.}
 \item{wrt}{(\code{character} | \code{integer} | \code{NULL})\cr
 Names or positions of the arguments to differentiate with respect to, as
 for \code{\link[=gradient]{gradient()}}: float arrays, or lists of them, passed as arrays with
-a data type. If \code{NULL} (the default), all arguments.}
+a data type. If \code{NULL} (the default), all arguments, which must all be
+float arrays in that case.}
 
 \item{mode}{(\code{character(1)})\cr
 \code{"backward"} (the default) or \code{"forward"}: how to compute the Jacobian,
@@ -35,8 +36,8 @@ derivative, and gets \code{NULL}.
 \description{
 Return a new function that computes the Jacobian of \code{f}: the derivative of
 every element of its value with respect to every element of its arguments.
-\code{f} can return any value, an array or a (nested) list of arrays. The
-returned function has the same signature as \code{f}.
+\code{f} can return an array or a (nested) list of arrays. The returned function
+has the same signature as \code{f}.
 
 \code{mode} says how the Jacobian is computed. \code{"backward"} pulls back a unit
 cotangent for every element of the value (see \code{\link[=pullback]{pullback()}}), and

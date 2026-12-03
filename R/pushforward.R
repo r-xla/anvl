@@ -21,7 +21,8 @@
 #'
 #' `.f` runs once, when `pushforward()` is called. The pushforward can be
 #' called more than once, e.g. with every unit vector to build a Jacobian
-#' column by column, as [`jacobian()`] does.
+#' column by column. [`jacobian()`] pushes forward all of them at once, with
+#' [`vectorize()`].
 #' @inheritParams pullback
 #' @return
 #'   For `pushforward()`, the pushforward (`function`); for
@@ -91,20 +92,16 @@ value_and_pushforward <- function(.f, ...) {
 trace_pushforward <- function(f, prep, fn, call = rlang::caller_env()) {
   traced <- trace_replayed(f, prep, fn, call = call, replay = graph_pushforward)
   graph <- traced$graph
-  # the tangents of all leaves of the arguments, `NULL` for one held fixed
-  push_leaves <- function(tangents) {
-    assert_called_within(traced$enclosing, "pushforward", fn)
-    traced$res$pushforward(tangents[!graph$is_static_flat])
-  }
   push_flat <- function(tangents_wrt) {
+    assert_called_within(traced$enclosing, "pushforward", fn)
     tangents <- vector("list", length(prep$args_flat))
     tangents[prep$is_wrt_flat] <- tangents_wrt
-    push_leaves(tangents)
+    traced$res$pushforward(tangents[!graph$is_static_flat])
   }
   push <- function(...) {
     assert_called_within(traced$enclosing, "pushforward", fn)
     tangents <- flatten_tangents(f, prep, list(...), call = rlang::current_env())
-    unflatten(graph$out_tree, push_leaves(tangents))
+    unflatten(graph$out_tree, traced$res$pushforward(tangents[!graph$is_static_flat]))
   }
   list(
     value = unflatten(graph$out_tree, traced$res$value),
