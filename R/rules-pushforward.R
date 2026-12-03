@@ -95,3 +95,14 @@ prim_optimization_barrier[["pushforward"]] <- function(inputs, outputs, tangents
   out[has_tangent] <- prim_optimization_barrier(tangents[has_tangent])
   out
 }
+
+# The result of `prim_which_max()` and `prim_which_min()` is an integer, and the
+# pullback rule of `prim_bitcast_convert()` gives a zero: none of them passes a
+# tangent on.
+pushforward_none <- function(inputs, outputs, tangents, params) {
+  vector("list", length(outputs))
+}
+
+prim_which_max[["pushforward"]] <- pushforward_none
+prim_which_min[["pushforward"]] <- pushforward_none
+prim_bitcast_convert[["pushforward"]] <- pushforward_none
