@@ -284,8 +284,7 @@ prim_triangular_solve[["pushforward"]] <- function(inputs, outputs, tangents, pa
 # permutation are integers, without a tangent.
 prim_lu[["pushforward"]] <- function(inputs, outputs, tangents, params) {
   factors <- lu_factors(outputs[[1L]])
-  P <- permutation_matrix(outputs[[3L]], dtype(outputs[[1L]]))
-  y <- solve_lu_sides(factors, nv_matmul(P, tangents[[1L]]), transpose = FALSE)
+  y <- solve_lu_sides(factors, permute_rows(tangents[[1L]], outputs[[3L]]), transpose = FALSE)
   d_lu <- prim_add(
     nv_matmul(factors$l, keep_triangle(y, lower = TRUE, unit_diagonal = TRUE)),
     nv_matmul(keep_triangle(y, lower = FALSE, unit_diagonal = FALSE), factors$u)

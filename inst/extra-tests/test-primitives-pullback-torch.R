@@ -1202,6 +1202,7 @@ describe("prim_lu", {
   # torch's `torch_lu()` factors like LAPACK's getrf, so it packs the same `LU`
   # with the same pivots.
   verify_lu_grad <- function(m, n, batch = integer()) {
+    withr::local_seed(1L)
     shp <- c(m, n, batch)
     x_r <- array(rnorm(prod(shp)), shp)
     w_r <- array(rnorm(prod(shp)), shp)
@@ -1216,11 +1217,11 @@ describe("prim_lu", {
     expect_equal(as_array(grad_anvl), from_batch_first(as_array_torch(x_torch$grad), length(batch)), tolerance = 1e-8)
   }
 
-  it("square", verify_lu_grad(3L, 3L))
-  it("tall", verify_lu_grad(4L, 2L))
-  it("wide", verify_lu_grad(2L, 4L))
-  it("batched", verify_lu_grad(3L, 3L, batch = c(2L, 3L)))
-  it("batched, wide", verify_lu_grad(2L, 3L, batch = 2L))
+  it("matches torch's gradient for a square matrix", verify_lu_grad(3L, 3L))
+  it("matches torch's gradient for a tall matrix", verify_lu_grad(4L, 2L))
+  it("matches torch's gradient for a wide matrix", verify_lu_grad(2L, 4L))
+  it("matches torch's gradient for a batch of square matrices", verify_lu_grad(3L, 3L, batch = c(2L, 3L)))
+  it("matches torch's gradient for a batch of wide matrices", verify_lu_grad(2L, 3L, batch = 2L))
 })
 
 describe("prim_scan", {
