@@ -61,6 +61,7 @@ of the Jacobian.
 
 \code{.f} runs once, when \code{pullback()} is called. The pullback can be called more
 than once, e.g. with every unit vector to build a Jacobian row by row.
+\code{\link[=jacobian]{jacobian()}} pulls back all of them at once, with \code{\link[=vectorize]{vectorize()}}.
 }
 \examples{
 \dontshow{if (pjrt::plugins_downloaded()) withAutoprint(\{ # examplesIf}
