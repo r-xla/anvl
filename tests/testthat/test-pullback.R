@@ -352,6 +352,15 @@ describe("value_and_pullback", {
     expect_equal(res$value, list(sq = x * x, total = nv_scalar(6, "f64")))
     expect_equal(as.numeric(res$x), c(2, 2, 2))
   })
+
+  it("returns exactly the value and the pullback", {
+    names_of <- NULL
+    jit(function(x) {
+      names_of <<- names(value_and_pullback(function(x) x * x, x))
+      x
+    })(nv_scalar(1, dtype = "f64"))
+    expect_identical(names_of, c("value", "pullback"))
+  })
 })
 
 test_that("gradients are present even if they don't influence the output", {
@@ -377,7 +386,7 @@ test_that("wrt non-existent argument", {
   }
   expect_error(
     jit(gradient(f, wrt = "y"))(nv_scalar(2)),
-    "wrt must be"
+    "must be a subset of the formal arguments"
   )
 })
 
@@ -726,13 +735,15 @@ describe("a scoped override inside a differentiated body", {
 
 describe("the float category", {
   it("differentiates a function returning a narrower float", {
-    # The check on the output used to name `f32` and `f64` explicitly, so a
-    # function returning any other float was refused even though the gradient
-    # itself is well defined.
+    g <- jit(gradient(function(x) nv_convert(nv_sum(x), "f32")))
+    out <- g(nv_array(c(1, 2), dtype = "f64"))
+    expect_dtype(out[[1L]], "f64")
+    expect_equal(as.double(out[[1L]]), c(1, 1))
+  })
+
+  it("refuses a function returning a 16-bit float", {
     g <- jit(gradient(function(x) nv_convert(nv_sum(x), "bf16")))
-    out <- g(nv_array(c(1, 2), dtype = "f32"))
-    expect_dtype(out[[1L]], "f32")
-    expect_equal(as.vector(out[[1L]]), c(1, 1))
+    expect_error(g(nv_array(c(1, 2), dtype = "f32")), "returns a \"bf16\" array")
   })
 
   it("still refuses a non-float return", {

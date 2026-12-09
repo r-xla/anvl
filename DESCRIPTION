@@ -30,14 +30,15 @@ Imports:
     cli,
     fastmap,
     methods,
-    pjrt (>= 0.8.0.9002),
+    pjrt (>= 0.8.0.9004),
     rlang,
-    stablehlo (>= 0.6.0),
+    stablehlo (>= 0.6.0.9001),
     withr,
     xlamisc (>= 0.5.0)
 Suggests:
     bit64,
     knitr,
+    lifecycle,
     quarto,
     rmarkdown,
     quickr (>= 0.3.0),
@@ -47,9 +48,11 @@ LinkingTo:
     highway,
     pjrt
 Remotes:
-    r-xla/pjrt@develop
+    r-xla/pjrt@develop,
+    r-xla/stablehlo@develop
 Additional_repositories: https://r-xla.r-universe.dev
 Config/testthat/edition: 3
+Config/Needs/website: Rcpp
 Encoding: UTF-8
 SystemRequirements: C++20
 Roxygen: list(markdown = TRUE)
@@ -79,6 +82,7 @@ Collate:
     'bibentries.R'
     'box.R'
     'cpu-kernels.R'
+    'custom-call.R'
     'graph-passes.R'
     'graph.R'
     'graph-print.R'
@@ -86,6 +90,7 @@ Collate:
     'graph-to-quickr.R'
     'lowering-axes.R'
     'pullback.R'
+    'pushforward.R'
     'quickr.R'
     'rdata.R'
     'reexports.R'
@@ -93,8 +98,12 @@ Collate:
     'rng-trace.R'
     'roxygen.R'
     'rules-pullback.R'
+    'rules-pushforward.R'
     'rules-stablehlo.R'
+    'vectorize.R'
+    'rules-vectorize.R'
     'safetensors.R'
     'stablehlo.R'
+    'transformation.R'
     'zzz.R'
 Config/roxygen2/version: 8.1.1

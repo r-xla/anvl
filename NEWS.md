@@ -2,6 +2,9 @@
 
 ## Breaking changes
 
+* `prim_custom_gradient()` takes a forward pass as `forward`, which returns the
+  result and `residuals` that `rule` receives, instead of a `rule_pullback()`
+  as `rule`, whose backward pass closed over what the forward pass computed.
 * Batch axes now come last to have consistent col-major semantics everywhere.
   This includes: matrix multiplication, Cholesky decomposition, triangular solves, convolutions, scans, and top-k operations.
 * Random draws fill a shape in column-major order.
@@ -19,6 +22,9 @@
   moves to a C++ SIMD kernel, called by XLA as a custom call and run on XLA's
   thread pool. Roughly halves compile time, and gives 2-10x speedup when they
   are required.
+* New `pushforward()` and `value_and_pushforward()` differentiate in forward
+  mode: they return the pushforward of a function, which takes a tangent of
+  the arguments to that of the result.
 * New `nv_split_rng_states()` splits `n` random states off a random state.
 * New `shp()` creates a shape vector from its axis sizes: `shp(2, 3)`, or `shp()` for
   a scalar.
@@ -28,12 +34,33 @@
   allow to prevent optimizations from moving computations across it.
 * Added two new transformations `pullback()` and `value_and_pullback()`.
 * Elementwise primitives such as `prim_add()` now broadcast scalars.
+* Experimental: new `vectorize()` maps a function over axes of its arguments
+  (`in_axes`, `out_axes`, by default the last axis), in the spirit of
+  `base::Vectorize()`.
+* `prim_qr()`, `prim_lu()`, `prim_svd()` and `prim_eigh()`, and with them
+  `nv_qr()`, `nv_svd()` and `nv_eigh()`, take a batch of matrices, whose batch
+  axes trail them, as `prim_chol()` and `prim_triangular_solve()` already do.
+* `gradient()` differentiates a batched Cholesky decomposition or triangular
+  solve.
 * `safetensors::safe_save_file()` writes `AnvlArray`s, and
   `safetensors::safe_load_file(framework = "anvl")` reads them.
 * The `"quickr"` backend accepts a raw payload in `nv_array()`.
+* Experimental: `AnvlBackend()`, `register_backend()` and the new
+  `register_rule_type()` let a package add a backend, with its own rules for
+  the primitives.
+* Experimental: new `nv_custom_call()` / `prim_custom_call()` call an XLA FFI
+  handler registered with `pjrt::pjrt_register_custom_call()`. The new "Custom
+  Calls" and "Custom Calls on CUDA" articles show how to write one.
 
 ## Bug fixes
 
+* Inside `jit()`, an R value that a function wrapped by `with_dtypes()` returns
+  takes the wrapper's default data types, not those of the enclosing trace.
+* A missing value (`NA_real_`, `NA_integer_`, `NA`) passed to a jitted function
+  or an operation as an R scalar, or written in a traced body, behaves as in
+  `nv_array()` at the data type it takes, instead of being refused with a
+  self-contradictory error. An `NA` in an R array passed to a jitted function
+  is now reported at `i32` too.
 * An empty `wrt` in `gradient()`, `value_and_gradient()` and `graph_gradient()`
   differentiates with respect to no argument, rather than all of them.
 * `nv_array(byrow = TRUE)` refuses data that does not fill `shape` instead of
@@ -44,6 +71,9 @@
 * `as_raw()` of a `"quickr"` array returns the bytes of its data type, in
   row-major order with `row_major = TRUE`.
 * The `"quickr"` backend accepts a device given as a string, `"cpu"`.
+* A static argument of `jit()` that is an `AbstractArray` reaches the function
+  as that value, instead of becoming an input of the program that the call
+  does not supply.
 
 ## Performance
 
@@ -53,6 +83,9 @@
 * `nv_rnorm()` is up to 6x faster on CPU for large samples, with the same
   values: an optimisation barrier stops XLA computing the random draws again
   for each of their consumers.
+* `nv_sample()` is up to 3x faster on CPU for large samples, with the same
+  values: an optimisation barrier keeps the random draws out of the gather
+  kernel, where they could not be vectorised.
 
 # anvl 0.6.0
 
