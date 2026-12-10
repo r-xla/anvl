@@ -40,12 +40,23 @@ $$
 
 `pushforward()` and `pullback()` compute them.
 Each takes a function and the arguments to evaluate it at, as a call of the function would, and returns the pushforward or the pullback there, as a function of the tangent or of the cotangent.
-For the elementwise square $f(x) = x^2$, the Jacobian is diagonal with entries $2 x_i$, so the pushforward and the pullback along the first unit vector both give $(2 x_1, 0, 0)$, its first column and its first row:
+For the cumulative sums of the squares, $f(x) = (x_1^2, \; x_1^2 + x_2^2, \; x_1^2 + x_2^2 + x_3^2)$, the Jacobian is lower triangular:
+
+$$
+J_f(x) = \begin{pmatrix}
+  2 x_1 & 0 & 0 \\
+  2 x_1 & 2 x_2 & 0 \\
+  2 x_1 & 2 x_2 & 2 x_3
+\end{pmatrix}
+$$
+
+At $x = (1, 2, 3)$, the pushforward along the first unit vector gives its first column, $(2, 2, 2)$, as $x_1$ enters every element of the result.
+The pullback along the first unit vector gives its first row, $(2, 0, 0)$, as the first element of the result depends on $x_1$ alone:
 
 ```{r}
 library(anvl)
 
-f <- function(x) x^2L
+f <- function(x) cumsum(x^2L)
 x <- nv_array(c(1, 2, 3))
 e1 <- nv_array(c(1, 0, 0))
 
@@ -103,6 +114,15 @@ $$
 Both give the whole Jacobian, but each pushforward and each pullback costs a small multiple of evaluating $f$, so the work grows with $n$ in forward mode and with $m$ in reverse mode.
 Reverse mode is therefore cheaper when $n \gg m$, and forward mode when $n \ll m$.
 
+`jacobian()` computes the whole Jacobian of a function either way.
+It returns a function of the same arguments, whose result has a block for each argument, of the shape of the result followed by that of the argument.
+With `mode = "backward"` (the default) it pulls back a unit cotangent for every element of the result, and with `mode = "forward"` it pushes forward a unit tangent for every element of the arguments, all of them at once with `vectorize()`:
+
+```{r}
+jit(jacobian(f))(x)
+jit(jacobian(f, mode = "forward"))(x)
+```
+
 For a function whose result is a single float scalar, such as a loss, the pullback of the cotangent `1` is the gradient, which `gradient()` computes directly.
 It returns a function with the same arguments, which returns their gradients:
 
@@ -125,6 +145,31 @@ hvp(x, e1)
 Differentiating the gradient in forward mode, *forward over reverse*, is the standard way to compute such Hessian-vector products: one costs a small constant multiple of evaluating the function.
 A full Hessian takes $n$ of them, one per column, or fewer when it is sparse.
 See @griewank2008evaluating [chapters 5 and 8] for more.
+
+`hessian()` computes the full Hessian of a function that returns a scalar this way: the gradient in reverse mode, and its Jacobian in forward mode.
+It holds the second derivatives with respect to the arguments `a` and `b` at `[[a]][[b]]`:
+
+```{r}
+jit(hessian(g))(x)
+```
+
+Second derivatives do not depend on the order in which they are taken, so the Hessian is symmetric: the block at `[[b]][[a]]` holds the same derivatives as the one at `[[a]][[b]]`, with the axes of `a` and those of `b` swapped.
+For a function of two vectors, the two blocks are each other's transpose:
+
+```{r}
+h <- function(x, w) sum(x^2L) * sum(w^3L)
+w <- nv_array(c(1, 2))
+h_hessian <- jit(hessian(h))(x, w)
+h_hessian$x$w
+h_hessian$w$x
+```
+
+To get one block alone, select it inside the jitted function.
+XLA, which compiles the function, then leaves out what that block does not need, such as the gradient with respect to `w`:
+
+```{r}
+jit(function(x, w) hessian(h)(x, w)$x$w)(x, w)
+```
 
 Some functions, such as `abs()`, `max()` or a comparison like `x > 0`, are differentiable everywhere except on a set of measure zero; a comparison is constant almost everywhere, so its derivative is zero there.
 At the points where they are not differentiable, {anvl} follows the conventions of other frameworks such as PyTorch.
