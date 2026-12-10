@@ -864,6 +864,18 @@ trace_fn <- function(
   desc_close_side_effects(desc)
 
   out_tree <- output[[1L]]
+  is_fn <- vapply(output[[2L]], is.function, logical(1L))
+  if (any(is_fn)) {
+    at <- pjrt::tree_path(out_tree, which(is_fn)[[1L]])
+    at <- if (nzchar(at)) cli::format_inline(" at {.code {at}}") else ""
+    cli_abort(
+      c(
+        "A traced function can only return arrays, but it returns a function{at}.",
+        i = "{.fn pullback} and {.fn pushforward} return functions that return functions: call those inside the function you pass to {.fn jit}, e.g. {.code jit(function(x, w) pullback(f)(x)(w))}." # nolint
+      ),
+      call = NULL
+    )
+  }
   # function() x; -> output can be an closed-over constant
   outputs_flat <- lapply(output[[2L]], function(x) materialize_rdata_box(maybe_box_arrayish(x)))
 

@@ -5,45 +5,52 @@
 \alias{value_and_pullback}
 \title{Pullbacks}
 \usage{
-pullback(.f, ...)
+pullback(f, wrt = NULL)
 
-value_and_pullback(.f, ...)
+value_and_pullback(f, wrt = NULL)
 }
 \arguments{
-\item{.f}{(\code{function})\cr
+\item{f}{(\code{function})\cr
 Function to differentiate. It can return any (nested) list of arrays.}
 
-\item{...}{(any)\cr
-The arguments to evaluate \code{.f} at, matched to its formals as in a call of
-\code{.f}.}
+\item{wrt}{(\code{character} | \code{integer} | \code{NULL})\cr
+Names or positions of the arguments to compute the cotangents of, as in
+\code{\link[=gradient]{gradient()}}: at call time, each of them must be a float array with a
+data type, or a list of such. If \code{NULL} (the default), the cotangent of
+every float array among the arguments is computed, and the other
+arguments are held fixed.}
 }
 \value{
-For \code{pullback()}, the pullback (\code{function}); for \code{value_and_pullback()},
-\code{list(value = , pullback = )}: the return value of \code{.f}, and its pullback.
+(\code{function})\cr
+Has the same formals as \code{f} and must be called inside \code{\link[=jit]{jit()}}: it
+evaluates \code{f} at its arguments. For \code{pullback()}, it returns the pullback
+(\code{function}); for \code{value_and_pullback()}, \code{list(value = , pullback = )}:
+the return value of \code{f}, and its pullback.
 
 The pullback takes one argument, \code{cotangent}, structured like the value
-of \code{.f}, with an array of the same shape and data type for each float
+of \code{f}, with an array of the same shape and data type for each float
 array of it; an R value takes the data type of its array. \code{NULL} in place
 of an array -- or of a whole part of the value -- stands for zeros. An
 array of the value that is not a float has no cotangent, and gets \code{NULL}.
 
-The pullback returns a named \code{list} with the cotangent of each argument,
-structured like that argument, as \code{\link[=gradient]{gradient()}} does. An argument \code{.f}
-takes through its \code{...} keeps the name it was passed under: name it in
-the call to read its cotangent by name. One that is not a float array --
-an integer or boolean array, an R value such as \code{3}, a random state -- is
+The pullback returns a named \code{list} with the cotangent of each argument
+(or of each argument in \code{wrt}), structured like that argument, as
+\code{\link[=gradient]{gradient()}} does. An argument \code{f} takes through its \code{...} keeps the
+name it was passed under: name it in the call to read its cotangent by
+name. With \code{wrt = NULL}, an argument that is not a float array -- an
+integer or boolean array, an R value such as \code{3}, a random state -- is
 held fixed, and gets \code{NULL} in place of a cotangent, as does each such
 part of a list.
 
-Like \code{\link[=gradient]{gradient()}}, \code{pullback()} must be called inside \code{\link[=jit]{jit()}}. The
-pullback must be called in the same function, or in a function traced
-inside it, such as a branch of \code{\link[=nv_if]{nv_if()}}.
+The pullback must be called in the function it was made in, or in a
+function traced inside it, such as a branch of \code{\link[=nv_if]{nv_if()}}.
 }
 \description{
-Evaluate \code{.f} at the arguments \code{...} and return its pullback: the function
-that takes a cotangent of the result and returns the corresponding cotangent
-back to the arguments, by reverse-mode automatic differentiation. That is
-the cotangent times the Jacobian of \code{.f}, the vector-Jacobian product.
+Return a new function that evaluates \code{f} at its arguments and returns its
+pullback there: the function that takes a cotangent of the result and
+returns the corresponding cotangents of the arguments, by reverse-mode
+automatic differentiation. That is the cotangent times the Jacobian of \code{f},
+the vector-Jacobian product.
 
 For \eqn{f: \mathbb{R}^n \to \mathbb{R}^m}{f: R^n -> R^m}, whose Jacobian
 \eqn{J_f(x)}{J_f(x)} at \eqn{x}{x} is the \eqn{m \times n}{m x n} matrix of
@@ -51,17 +58,21 @@ the derivatives \eqn{\partial f_i / \partial x_j}{d f_i / d x_j}, the
 pullback at \eqn{x}{x} is the linear map
 \deqn{w \mapsto J_f(x)^\top w}{w -> t(J_f(x)) w}
 from a cotangent \eqn{w \in \mathbb{R}^m}{w in R^m} of the result to the
-gradient of the weighted sum \eqn{\sum_i w_i f_i(x)}{sum_i w_i f_i(x)}. With
-the \eqn{i}{i}-th unit vector as \eqn{w}{w}, it gives the \eqn{i}{i}-th row
-of the Jacobian.
+gradient of the weighted sum \eqn{\sum_i w_i f_i(x)}{sum_i w_i f_i(x)}: so
+\code{pullback(f)(x)(w)} computes \eqn{J_f(x)^\top w}{t(J_f(x)) w}. With the
+\eqn{i}{i}-th unit vector as \eqn{w}{w}, it gives the \eqn{i}{i}-th row of
+the Jacobian. \code{\link[=gradient]{gradient()}} is the pullback of a function with a scalar
+result applied to 1: \code{gradient(f)(x)} is \code{pullback(f)(x)(1)}.
 \itemize{
-\item \code{pullback()} returns only the pullback.
-\item \code{value_and_pullback()} returns both the result of \code{.f} and its pullback.
+\item \code{pullback()} returns a function that returns only the pullback.
+\item \code{value_and_pullback()} returns a function that returns both the result of
+\code{f} and its pullback.
 }
 
-\code{.f} runs once, when \code{pullback()} is called. The pullback can be called more
-than once, e.g. with every unit vector to build a Jacobian row by row.
-\code{\link[=jacobian]{jacobian()}} pulls back all of them at once, with \code{\link[=vectorize]{vectorize()}}.
+\code{f} runs once per call of the function \code{pullback()} returns. The pullback
+can be called more than once, e.g. with every unit vector to build a
+Jacobian row by row. \code{\link[=jacobian]{jacobian()}} pulls back all of them at once, with
+\code{\link[=vectorize]{vectorize()}}.
 }
 \examples{
 \dontshow{if (pjrt::plugins_downloaded()) withAutoprint(\{ # examplesIf}
@@ -69,12 +80,12 @@ f <- function(x, y) x * y
 x <- nv_array(c(1, 2, 3))
 y <- nv_array(c(4, 5, 6))
 # cotangent * y and cotangent * x
-g <- jit(function(x, y, ct) pullback(f, x, y)(ct))
+g <- jit(function(x, y, ct) pullback(f)(x, y)(ct))
 g(x, y, nv_array(c(1, 0, 1)))
 
-# the value of `f` together with its pullback
+# only the cotangent of `x`, together with the value of `f`
 h <- jit(function(x, y, ct) {
-  out <- value_and_pullback(f, x, y)
+  out <- value_and_pullback(f, wrt = "x")(x, y)
   list(value = out$value, x = out$pullback(ct)$x)
 })
 h(x, y, nv_array(c(1, 0, 1)))
@@ -82,10 +93,10 @@ h(x, y, nv_array(c(1, 0, 1)))
 # a result with several parts: `NULL` is the cotangent of one that does not
 # matter
 stats <- function(x) list(total = sum(x), squares = x^2L)
-dtotal <- jit(function(x) pullback(stats, x)(list(total = 1, squares = NULL)))
+dtotal <- jit(function(x) pullback(stats)(x)(list(total = 1, squares = NULL)))
 dtotal(x)
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-the \href{https://r-xla.github.io/anvl/articles/autodiff.html}{Automatic Differentiation} article, \code{\link[=gradient]{gradient()}}
+the \href{https://r-xla.github.io/anvl/articles/autodiff.html}{Automatic Differentiation} article, \code{\link[=gradient]{gradient()}}, \code{\link[=pushforward]{pushforward()}}
 }

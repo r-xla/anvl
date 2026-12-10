@@ -19,8 +19,8 @@
 ## Features
 
 * New `pushforward()` and `value_and_pushforward()` differentiate in forward
-  mode: they return the pushforward of a function, which takes a tangent of
-  the arguments to that of the result.
+  mode: `pushforward(f)(x)` is the pushforward of `f` at `x`, which takes a
+  tangent of the arguments to that of the result.
 * New `jacobian()` computes the Jacobian of a function, in reverse or forward
   mode (`mode`), and `hessian()` its Hessian, forward-over-reverse.
 * New `nv_split_rng_states()` splits `n` random states off a random state.
@@ -30,7 +30,9 @@
   as on CRAN. The new "Depending on anvl" article explains its use.
 * New `prim_optimization_barrier()` and `nv_optimization_barrier()` which
   allow to prevent optimizations from moving computations across it.
-* Added two new transformations `pullback()` and `value_and_pullback()`.
+* New `pullback()` and `value_and_pullback()` differentiate in reverse mode:
+  `pullback(f)(x)` is the pullback of `f` at `x`, which takes a cotangent of
+  the result to those of the arguments.
 * Elementwise primitives such as `prim_add()` now broadcast scalars.
 * Experimental: new `vectorize()` maps a function over axes of its arguments
   (`in_axes`, `out_axes`, by default the last axis), in the spirit of

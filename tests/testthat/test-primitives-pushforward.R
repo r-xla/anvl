@@ -422,7 +422,7 @@ with_formals <- function(arg_names, body) {
 # The tangent of `fn` at the arguments `x` along `t`, a list with a direction
 # for some of them.
 tangent_along <- function(fn, x, t) {
-  do.call(do.call(pushforward, c(list(fn), x)), t)
+  do.call(do.call(pushforward(fn), x), t)
 }
 
 # `fn` of the arguments `t` names alone, the others held at `x`.
@@ -502,7 +502,7 @@ check_pushforward_rule <- function(name, case) {
   run <- jit(function(x, t, u, units) {
     along <- c(lapply(names(t), \(nm) t[nm]), list(t))
     # the rows of the Jacobian, J^T e_i
-    rows <- lapply(units, do.call(pullback, c(list(fixing(reference, x, t)), x[names(t)])))
+    rows <- lapply(units, do.call(pullback(fixing(reference, x, t)), x[names(t)]))
     # element i of J d is <J^T e_i, d>
     reference_along <- function(d) {
       lapply(rows, \(row) Reduce(`+`, Map(\(nm) sum(row[[nm]] * d[[nm]]), names(d))))
@@ -517,7 +517,7 @@ check_pushforward_rule <- function(name, case) {
         grad <- gradient(loss, wrt = names(t))
         list(
           hvp = tangent_along(grad, x, t),
-          hvp_reverse = do.call(pullback, c(list(fixing(grad, x, t)), x[names(t)]))(t)
+          hvp_reverse = do.call(pullback(fixing(grad, x, t)), x[names(t)])(t)
         )
       }
     )
@@ -590,7 +590,7 @@ describe("pushforward rules", {
     }
     push <- function(update_fn, ...) {
       jit(function(x, update) {
-        pushforward(\(x, update) scatter(x, update, update_fn), x, update)(...)
+        pushforward(\(x, update) scatter(x, update, update_fn))(x, update)(...)
       })(nv_array(c(1, 2, 3), dtype = "f64"), nv_array(c(10, 20), dtype = "f64"))
     }
     expect_error(push(\(old, new) old + new, f64(1, 1, 1)), "not implemented for an `update_fn` that is a function")
@@ -604,7 +604,7 @@ describe("pushforward rules", {
     x <- nv_array(c(1.5, 2.5), dtype = "f64")
     tangent <- "none yet"
     jit(function(x) {
-      tangent <<- pushforward(function(x) prim_convert(x, "i32"), x)(x)
+      tangent <<- pushforward(function(x) prim_convert(x, "i32"))(x)(x)
       x
     })(x)
     expect_null(tangent)
@@ -615,7 +615,7 @@ describe("pushforward rules", {
     x <- nv_array(positive_definite()(c(3L, 3L)), dtype = "f64")
     dx <- normal()(c(3L, 3L))
     for (lower in c(TRUE, FALSE)) {
-      along <- jit(function(x, dx) pushforward(\(x) prim_chol(x, lower = lower), x)(dx))
+      along <- jit(function(x, dx) pushforward(\(x) prim_chol(x, lower = lower))(x)(dx))
       expected <- as_array(along(x, nv_array((dx + t(dx)) / 2, dtype = "f64")))
       expect_equal(as_array(along(x, nv_array(dx, dtype = "f64"))), expected)
     }
@@ -690,7 +690,7 @@ describe("prim_if", {
       list(value = a$value * last, draw = a$draw, last = last)
     }
     run <- with_nv_seed(1L, jit(f)(true_, x))
-    push <- jit(function(p, x, v) pushforward(function(x) f(p, x)$value, x)(v))
+    push <- jit(function(p, x, v) pushforward(function(x) f(p, x)$value)(x)(v))
     tangent <- with_nv_seed(1L, push(true_, x, nv_array(v, dtype = "f64")))
     expect_equal(as.numeric(tangent), as.numeric(run$draw) * v * as.numeric(run$last))
   })
@@ -698,7 +698,7 @@ describe("prim_if", {
   it("returns no tangent of an output that no tangent reaches in either branch", {
     f <- function(p, x, y) nv_if(p, \() list(x * 2, y), \() list(x, y * 3))
     avals <- list(p = nv_aval("bool", integer()), x = nv_aval("f64", 3L), y = nv_aval("f64", 3L))
-    graph <- trace_fn(function(p, x, y) pushforward(\(x) f(p, x, y), x)(x), avals)
+    graph <- trace_fn(function(p, x, y) pushforward(\(x) f(p, x, y))(x)(x), avals)
     pushed <- calls_of(graph, "if")[[2L]]
     expect_length(pushed$outputs, 1L)
   })
@@ -719,7 +719,7 @@ describe("prim_scan", {
       list(value = r$carry$a * last, draws = r$out, last = last)
     }
     run <- with_nv_seed(1L, jit(f)(x))
-    push <- jit(function(x, v) pushforward(function(x) f(x)$value, x)(v))
+    push <- jit(function(x, v) pushforward(function(x) f(x)$value)(x)(v))
     tangent <- with_nv_seed(1L, push(x, nv_array(v, dtype = "f64")))
     expect_equal(as.numeric(tangent), sum(as.numeric(run$draws) * v) * as.numeric(run$last))
   })
@@ -734,7 +734,7 @@ describe("prim_scan", {
       prim_scan(list(a = a, t = nv_scalar(0, "f64"), i = 0L), list(), body, steps = 3L)$carry$a
     }
     avals <- list(a = nv_aval("f64", 3L), v = nv_aval("f64", 3L))
-    graph <- trace_fn(function(a, v) pushforward(f, a)(v), avals)
+    graph <- trace_fn(function(a, v) pushforward(f)(a)(v), avals)
     scans <- calls_of(graph, "scan")
     expect_length(scans, 2L)
     expect_equal(scans[[2L]]$params$n_carry, scans[[1L]]$params$n_carry + 1L)
@@ -742,7 +742,7 @@ describe("prim_scan", {
 
   it("passes the tangent of the carry through a scan of zero steps", {
     f <- function(x) nv_scan(x, body = \(c, x) list(carry = sin(c), out = c), steps = 0L)
-    out <- jit(function(x, v) pushforward(f, x)(v))(x, nv_array(v, dtype = "f64"))
+    out <- jit(function(x, v) pushforward(f)(x)(v))(x, nv_array(v, dtype = "f64"))
     expect_equal(as.numeric(out$carry), v)
     expect_equal(shape(out$out), c(3L, 0L))
   })
@@ -755,7 +755,7 @@ describe("prim_scan", {
       }
       nv_scan(nv_scalar(1, "f64"), x, body)$carry
     }
-    push <- jit(function(x, v) pushforward(f, x)(v))
+    push <- jit(function(x, v) pushforward(f)(x)(v))
     expect_equal(prints_of_seven(invisible(push(x, nv_array(v, dtype = "f64")))), 3L)
   })
 
@@ -763,7 +763,7 @@ describe("prim_scan", {
     # the cumulative product, whose Jacobian is lower triangular
     f <- function(x) nv_scan(nv_scalar(1, "f64"), x, \(c, x) list(carry = c * x, out = c * x))$out
     jacobian <- jit(function(x) {
-      push <- pushforward(f, x)
+      push <- pushforward(f)(x)
       eye <- nv_eye(3L, dtype = "f64")
       columns <- lapply(1:3, \(j) nv_reshape(push(eye[, j]), c(3L, 1L)))
       do.call(nv_concatenate, c(columns, list(axis = 2L)))
@@ -777,11 +777,11 @@ describe("prim_scan", {
     cube <- function(x) nv_scan(x, body = \(c, i) list(carry = c * x, out = NULL), steps = 2L)$carry
     one <- function() nv_scalar(1, "f64")
     d1_rev <- function(x) gradient(cube)(x)$x
-    d1_fwd <- function(x) pushforward(cube, x)(one())
+    d1_fwd <- function(x) pushforward(cube)(x)(one())
     x <- nv_scalar(0.7, "f64")
-    expect_equal(as.numeric(jit(function(x) pushforward(d1_rev, x)(one()))(x)), 6 * 0.7)
+    expect_equal(as.numeric(jit(function(x) pushforward(d1_rev)(x)(one()))(x)), 6 * 0.7)
     expect_equal(as.numeric(jit(gradient(d1_fwd))(x)$x), 6 * 0.7)
-    expect_equal(as.numeric(jit(function(x) pushforward(d1_fwd, x)(one()))(x)), 6 * 0.7)
+    expect_equal(as.numeric(jit(function(x) pushforward(d1_fwd)(x)(one()))(x)), 6 * 0.7)
   })
 })
 
@@ -803,7 +803,7 @@ describe("prim_while", {
       list(value = r$y * last, sum = r$s, last = last)
     }
     run <- with_nv_seed(1L, jit(f)(x))
-    push <- jit(function(x, v) pushforward(function(x) f(x)$value, x)(v))
+    push <- jit(function(x, v) pushforward(function(x) f(x)$value)(x)(v))
     tangent <- with_nv_seed(1L, push(x, nv_array(v, dtype = "f64")))
     expect_equal(as.numeric(tangent), as.numeric(run$sum) * v * as.numeric(run$last))
   })
@@ -811,7 +811,7 @@ describe("prim_while", {
   it("differentiates a loop whose number of iterations depends on the state", {
     # y0 x^k for the first k with y0 x^k >= 10: here k = 6
     f <- function(y0, x) nv_while(list(y = y0), \(y) y < 10, \(y) list(y = y * x))$y
-    push <- jit(function(y0, x, dy0, dx) pushforward(f, y0, x)(dy0, dx))
+    push <- jit(function(y0, x, dy0, dx) pushforward(f)(y0, x)(dy0, dx))
     one <- nv_scalar(1, "f64")
     zero <- nv_scalar(0, "f64")
     y0 <- nv_scalar(1, "f64")
@@ -826,7 +826,7 @@ describe("prim_while", {
       nv_while(list(i = 0L, t = nv_scalar(0, "f64"), a = a), \(i, t, a) i < 3L, body)$a
     }
     avals <- list(a = nv_aval("f64", 3L), v = nv_aval("f64", 3L))
-    graph <- trace_fn(function(a, v) pushforward(f, a)(v), avals)
+    graph <- trace_fn(function(a, v) pushforward(f)(a)(v), avals)
     loops <- calls_of(graph, "while")
     expect_length(loops, 2L)
     expect_equal(length(loops[[2L]]$inputs), length(loops[[1L]]$inputs) + 1L)
@@ -840,15 +840,15 @@ describe("prim_while", {
       }
       nv_while(list(i = 0L, y = x), \(i, y) i < 3L, body)$y
     }
-    push <- jit(function(x, v) pushforward(f, x)(v))
+    push <- jit(function(x, v) pushforward(f)(x)(v))
     expect_equal(prints_of_seven(invisible(push(x, nv_array(v, dtype = "f64")))), 3L)
   })
 
   it("composes with itself into second derivatives", {
     cube <- function(x) nv_while(list(i = 1L, y = x), \(i, y) i < 3L, \(i, y) list(i = i + 1L, y = y * x))$y
     one <- function() nv_scalar(1, "f64")
-    d1 <- function(x) pushforward(cube, x)(one())
-    expect_equal(as.numeric(jit(function(x) pushforward(d1, x)(one()))(nv_scalar(0.7, "f64"))), 6 * 0.7)
+    d1 <- function(x) pushforward(cube)(x)(one())
+    expect_equal(as.numeric(jit(function(x) pushforward(d1)(x)(one()))(nv_scalar(0.7, "f64"))), 6 * 0.7)
   })
 })
 
@@ -861,7 +861,7 @@ describe("prim_custom_gradient", {
     f <- function(x) {
       prim_custom_gradient(list(x = x), fn = \(x) x * x, rule = \(x, out, grad, required) list(x = grad))
     }
-    out <- jit(function(x, v) pushforward(f, x)(v))(x, nv_array(v, dtype = "f64"))
+    out <- jit(function(x, v) pushforward(f)(x)(v))(x, nv_array(v, dtype = "f64"))
     expect_equal(as.numeric(out), 2 * c(1, 2, 3) * v)
   })
 
@@ -869,7 +869,7 @@ describe("prim_custom_gradient", {
     f <- function(x, w) {
       prim_custom_gradient(list(x = x), fn = \(x) x * w, rule = \(x, out, grad, required) list(x = grad * w))
     }
-    out <- jit(function(x, w, v) pushforward(f, x, w)(w = v))(x, nv_scalar(2, "f64"), nv_scalar(1, "f64"))
+    out <- jit(function(x, w, v) pushforward(f)(x, w)(w = v))(x, nv_scalar(2, "f64"), nv_scalar(1, "f64"))
     expect_equal(as.numeric(out), c(1, 2, 3))
   })
 
@@ -887,7 +887,7 @@ describe("prim_custom_gradient", {
       )
     }
     grad <- function(x) gradient(\(x) pow_fwd(x, 3L))(x)$x
-    hvp <- jit(function(x, v) pushforward(grad, x)(v))
+    hvp <- jit(function(x, v) pushforward(grad)(x)(v))
     expect_equal(as.numeric(hvp(nv_scalar(2, "f64"), nv_scalar(1, "f64"))), 12)
   })
 })

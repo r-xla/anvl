@@ -94,11 +94,26 @@ assert_in_trace <- function(name, call = rlang::caller_env()) {
   }
 }
 
-# The arguments `args` of `pullback()` or `pushforward()`, matched to the
-# formals of `f`, as `prepare_gradient_args()` returns them: every float array
-# among them is differentiated.
-differentiated_args <- function(f, args) {
-  prep <- flatten_args(match_args_to_formals(f, args))
+# The arguments `args` the function that `pullback()` or `pushforward()` -- or
+# a `value_and_` variant, named by `fn` -- returns was called with, as
+# `prepare_gradient_args()` returns them for `wrt`. With `wrt = NULL` every
+# float array among them is differentiated, and every other leaf held fixed.
+# Errors name `call`, the call of that function.
+differentiated_args <- function(args, wrt, fn, call = rlang::caller_env()) {
+  map <- sub("^value_and_", "", fn)
+  if (is.null(current_descriptor(silent = TRUE))) {
+    cli_abort(
+      c(
+        "The function {.fn {fn}} returns can only be called inside a {.fn jit}-compiled function.",
+        i = "Call it, and the {map} it returns, in the function you pass to {.fn jit}, e.g. {.code jit(function(x, v) {map}(f)(x)(v))}." # nolint
+      ),
+      call = call
+    )
+  }
+  if (!is.null(wrt)) {
+    return(prepare_gradient_args(args, wrt, map))
+  }
+  prep <- flatten_args(args)
   prep$is_wrt_flat <- vapply(prep$args_flat, is_float_array, logical(1L))
   prep
 }
@@ -107,18 +122,9 @@ differentiated_args <- function(f, args) {
 # holds into a graph of its own, which `replay(graph, operands)` replays into
 # the enclosing trace as a function of `operands`, the boxes its inputs are
 # bound to there. Returns the graph, what `replay` returned, and the
-# descriptor of the enclosing trace. Errors name `call`.
-trace_replayed <- function(f, prep, fn, replay, call) {
-  enclosing <- current_descriptor(silent = TRUE)
-  if (is.null(enclosing)) {
-    cli_abort(
-      c(
-        "{.fn {fn}} can only be called inside a {.fn jit}-compiled function.",
-        i = "Call it in the function you pass to {.fn jit}."
-      ),
-      call = call
-    )
-  }
+# descriptor of the enclosing trace.
+trace_replayed <- function(f, prep, fn, replay) {
+  enclosing <- current_descriptor()
   # The arguments are expressions of the enclosing trace, which must be
   # recorded there before `f`'s trace opens.
   force(prep)
@@ -136,8 +142,8 @@ trace_replayed <- function(f, prep, fn, replay, call) {
 assert_called_within <- function(enclosing, what, fn) {
   if (!descriptor_within(current_descriptor(silent = TRUE), enclosing)) {
     cli_abort(c(
-      "A {what} can only be called in the function {.fn {fn}} was called in.",
-      i = "Or in a function traced inside it, such as a branch of {.fn nv_if}."
+      "A {what} can only be called in the function it was made in.",
+      i = "That is the function that called the result of {.fn {fn}}, or one traced inside it, such as a branch of {.fn nv_if}." # nolint
     ))
   }
 }

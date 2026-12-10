@@ -28,6 +28,12 @@ describe("get_box_or_register_const's device", {
   })
 })
 
+describe("trace_fn", {
+  it("refuses a function among the outputs, naming where it is", {
+    expect_snapshot(error = TRUE, trace_fn(function(x) list(a = x, b = list(c = sin)), list(x = nv_scalar(1))))
+  })
+})
+
 test_that("trace_fn: simple test", {
   f <- function(x, y) {
     prim_add(x, y)

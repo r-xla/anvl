@@ -120,12 +120,13 @@ g_jit(a, b, x)
 ```
 
 Forward mode computes the derivative in one direction instead:
-`pushforward()` returns a function that takes a tangent of the arguments
-to the tangent of the result. Here, it is the derivative of `f` with
+`pushforward(f)` evaluates `f` at its arguments and returns its
+pushforward there, a function that takes a tangent of the arguments to
+the tangent of the result. Here, it is the derivative of `f` with
 respect to `a`:
 
 ``` r
-d_jit <- jit(function(a, b, x) pushforward(f, a, b, x)(a = 1))
+d_jit <- jit(function(a, b, x) pushforward(f, wrt = "a")(a, b, x)(1))
 d_jit(a, b, x)
 #> AnvlArray
 #>  3

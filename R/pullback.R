@@ -39,11 +39,12 @@ peek_r_type <- function(x) {
   to_abstract(x)$r_type %||% "value"
 }
 
-# The leaves of the arguments `args` and their tree (see `flatten_args()`), and
-# which leaves belong to the arguments `wrt` names, as `is_wrt_flat`. `what`
-# names the derivative for the messages.
+# The leaves of the arguments `args` and their tree (see `flatten_args()`),
+# `wrt`, and which leaves belong to the arguments `wrt` names, as
+# `is_wrt_flat`. `what` names the derivative for the messages.
 prepare_gradient_args <- function(args, wrt, what = "gradient") {
   prep <- flatten_args(args)
+  prep$wrt <- wrt
   prep$is_wrt_flat <- if (!is.null(wrt)) {
     pjrt::tree_leaf_mask(prep$in_tree, wrt)
   } else {
@@ -665,16 +666,16 @@ trace_value_and_grad <- function(f, args, wrt, fn, call = rlang::caller_env()) {
   out <- trace_pullback(f, prep, fn)
   value <- validate_gradient_output(lapply(flatten(out$value), \(box) box$gnode), derivative_name(fn))
   seed <- gradient_seed(current_descriptor(), value)
-  grad <- out$pullback(unflatten(build_tree(out$value), list(seed)))
-  list(value = out$value, grad = if (is.null(wrt)) grad else grad[names(grad) %in% wrt])
+  list(value = out$value, grad = out$pullback(unflatten(build_tree(out$value), list(seed))))
 }
 
 #' @title Pullbacks
 #' @description
-#' Evaluate `.f` at the arguments `...` and return its pullback: the function
-#' that takes a cotangent of the result and returns the corresponding cotangent
-#' back to the arguments, by reverse-mode automatic differentiation. That is
-#' the cotangent times the Jacobian of `.f`, the vector-Jacobian product.
+#' Return a new function that evaluates `f` at its arguments and returns its
+#' pullback there: the function that takes a cotangent of the result and
+#' returns the corresponding cotangents of the arguments, by reverse-mode
+#' automatic differentiation. That is the cotangent times the Jacobian of `f`,
+#' the vector-Jacobian product.
 #'
 #' For \eqn{f: \mathbb{R}^n \to \mathbb{R}^m}{f: R^n -> R^m}, whose Jacobian
 #' \eqn{J_f(x)}{J_f(x)} at \eqn{x}{x} is the \eqn{m \times n}{m x n} matrix of
@@ -682,55 +683,64 @@ trace_value_and_grad <- function(f, args, wrt, fn, call = rlang::caller_env()) {
 #' pullback at \eqn{x}{x} is the linear map
 #' \deqn{w \mapsto J_f(x)^\top w}{w -> t(J_f(x)) w}
 #' from a cotangent \eqn{w \in \mathbb{R}^m}{w in R^m} of the result to the
-#' gradient of the weighted sum \eqn{\sum_i w_i f_i(x)}{sum_i w_i f_i(x)}. With
-#' the \eqn{i}{i}-th unit vector as \eqn{w}{w}, it gives the \eqn{i}{i}-th row
-#' of the Jacobian.
+#' gradient of the weighted sum \eqn{\sum_i w_i f_i(x)}{sum_i w_i f_i(x)}: so
+#' `pullback(f)(x)(w)` computes \eqn{J_f(x)^\top w}{t(J_f(x)) w}. With the
+#' \eqn{i}{i}-th unit vector as \eqn{w}{w}, it gives the \eqn{i}{i}-th row of
+#' the Jacobian. [`gradient()`] is the pullback of a function with a scalar
+#' result applied to 1: `gradient(f)(x)` is `pullback(f)(x)(1)`.
 #'
-#' * `pullback()` returns only the pullback.
-#' * `value_and_pullback()` returns both the result of `.f` and its pullback.
+#' * `pullback()` returns a function that returns only the pullback.
+#' * `value_and_pullback()` returns a function that returns both the result of
+#'   `f` and its pullback.
 #'
-#' `.f` runs once, when `pullback()` is called. The pullback can be called more
-#' than once, e.g. with every unit vector to build a Jacobian row by row.
-#' [`jacobian()`] pulls back all of them at once, with [`vectorize()`].
-#' @param .f (`function`)\cr
+#' `f` runs once per call of the function `pullback()` returns. The pullback
+#' can be called more than once, e.g. with every unit vector to build a
+#' Jacobian row by row. [`jacobian()`] pulls back all of them at once, with
+#' [`vectorize()`].
+#' @param f (`function`)\cr
 #'   Function to differentiate. It can return any (nested) list of arrays.
-#' @param ... (any)\cr
-#'   The arguments to evaluate `.f` at, matched to its formals as in a call of
-#'   `.f`.
-#' @return
-#'   For `pullback()`, the pullback (`function`); for `value_and_pullback()`,
-#'   `list(value = , pullback = )`: the return value of `.f`, and its pullback.
+#' @param wrt (`character` | `integer` | `NULL`)\cr
+#'   Names or positions of the arguments to compute the cotangents of, as in
+#'   [`gradient()`]: at call time, each of them must be a float array with a
+#'   data type, or a list of such. If `NULL` (the default), the cotangent of
+#'   every float array among the arguments is computed, and the other
+#'   arguments are held fixed.
+#' @return (`function`)\cr
+#'   Has the same formals as `f` and must be called inside [`jit()`]: it
+#'   evaluates `f` at its arguments. For `pullback()`, it returns the pullback
+#'   (`function`); for `value_and_pullback()`, `list(value = , pullback = )`:
+#'   the return value of `f`, and its pullback.
 #'
 #'   The pullback takes one argument, `cotangent`, structured like the value
-#'   of `.f`, with an array of the same shape and data type for each float
+#'   of `f`, with an array of the same shape and data type for each float
 #'   array of it; an R value takes the data type of its array. `NULL` in place
 #'   of an array -- or of a whole part of the value -- stands for zeros. An
 #'   array of the value that is not a float has no cotangent, and gets `NULL`.
 #'
-#'   The pullback returns a named `list` with the cotangent of each argument,
-#'   structured like that argument, as [`gradient()`] does. An argument `.f`
-#'   takes through its `...` keeps the name it was passed under: name it in
-#'   the call to read its cotangent by name. One that is not a float array --
-#'   an integer or boolean array, an R value such as `3`, a random state -- is
+#'   The pullback returns a named `list` with the cotangent of each argument
+#'   (or of each argument in `wrt`), structured like that argument, as
+#'   [`gradient()`] does. An argument `f` takes through its `...` keeps the
+#'   name it was passed under: name it in the call to read its cotangent by
+#'   name. With `wrt = NULL`, an argument that is not a float array -- an
+#'   integer or boolean array, an R value such as `3`, a random state -- is
 #'   held fixed, and gets `NULL` in place of a cotangent, as does each such
 #'   part of a list.
 #'
-#'   Like [`gradient()`], `pullback()` must be called inside [`jit()`]. The
-#'   pullback must be called in the same function, or in a function traced
-#'   inside it, such as a branch of [`nv_if()`].
-#' @seealso `r roxy_article("autodiff")`, [`gradient()`]
+#'   The pullback must be called in the function it was made in, or in a
+#'   function traced inside it, such as a branch of [`nv_if()`].
+#' @seealso `r roxy_article("autodiff")`, [`gradient()`], [`pushforward()`]
 #' @export
 #' @examplesIf pjrt::plugins_downloaded()
 #' f <- function(x, y) x * y
 #' x <- nv_array(c(1, 2, 3))
 #' y <- nv_array(c(4, 5, 6))
 #' # cotangent * y and cotangent * x
-#' g <- jit(function(x, y, ct) pullback(f, x, y)(ct))
+#' g <- jit(function(x, y, ct) pullback(f)(x, y)(ct))
 #' g(x, y, nv_array(c(1, 0, 1)))
 #'
-#' # the value of `f` together with its pullback
+#' # only the cotangent of `x`, together with the value of `f`
 #' h <- jit(function(x, y, ct) {
-#'   out <- value_and_pullback(f, x, y)
+#'   out <- value_and_pullback(f, wrt = "x")(x, y)
 #'   list(value = out$value, x = out$pullback(ct)$x)
 #' })
 #' h(x, y, nv_array(c(1, 0, 1)))
@@ -738,18 +748,26 @@ trace_value_and_grad <- function(f, args, wrt, fn, call = rlang::caller_env()) {
 #' # a result with several parts: `NULL` is the cotangent of one that does not
 #' # matter
 #' stats <- function(x) list(total = sum(x), squares = x^2L)
-#' dtotal <- jit(function(x) pullback(stats, x)(list(total = 1, squares = NULL)))
+#' dtotal <- jit(function(x) pullback(stats)(x)(list(total = 1, squares = NULL)))
 #' dtotal(x)
-pullback <- function(.f, ...) {
-  assert_function(.f)
-  trace_pullback(.f, differentiated_args(.f, list(...)), "pullback")$pullback
+pullback <- function(f, wrt = NULL) {
+  assert_function(f)
+  wrt <- resolve_transformation_args(f, wrt, "wrt")
+  transformation_fn(f, function(args) {
+    prep <- differentiated_args(args, wrt, "pullback")
+    trace_pullback(f, prep, "pullback")$pullback
+  })
 }
 
 #' @rdname pullback
 #' @export
-value_and_pullback <- function(.f, ...) {
-  assert_function(.f)
-  trace_pullback(.f, differentiated_args(.f, list(...)), "value_and_pullback")[c("value", "pullback")]
+value_and_pullback <- function(f, wrt = NULL) {
+  assert_function(f)
+  wrt <- resolve_transformation_args(f, wrt, "wrt")
+  transformation_fn(f, function(args) {
+    prep <- differentiated_args(args, wrt, "value_and_pullback")
+    trace_pullback(f, prep, "value_and_pullback")[c("value", "pullback")]
+  })
 }
 
 # The pullback of `f` for `pullback()`, `value_and_pullback()`, `gradient()` or
@@ -757,12 +775,13 @@ value_and_pullback <- function(.f, ...) {
 # `prepare_gradient_args()`): `f` traced into a graph whose forward pass is
 # replayed into the enclosing trace, and the function that records its
 # backward pass there. It differentiates the leaves `prep$is_wrt_flat`
-# selects, and returns `NULL` for the others. `flat` holds the same on the
+# selects, and returns `NULL` for the others, or only the arguments `prep$wrt`
+# names where it names some. `flat` holds the same on the
 # leaves: the boxes of the value, its tree `out_tree`, and a pullback from a
 # cotangent per leaf of the value (`NULL` for a zero) to the cotangents of the
 # leaves `prep$is_wrt_flat` selects.
-trace_pullback <- function(f, prep, fn, call = rlang::caller_env()) {
-  traced <- trace_replayed(f, prep, fn, call = call, replay = function(graph, operands) {
+trace_pullback <- function(f, prep, fn) {
+  traced <- trace_replayed(f, prep, fn, replay = function(graph, operands) {
     # A leaf that is no array is static, and no input of the graph.
     requires_grad <- prep$is_wrt_flat[!graph$is_static_flat]
     reqs <- list(
@@ -782,7 +801,8 @@ trace_pullback <- function(f, prep, fn, call = rlang::caller_env()) {
     cts <- flatten_cotangent(value, cotangent, graph$out_tree, call = rlang::current_env())
     pulled <- vector("list", length(prep$args_flat))
     pulled[prep$is_wrt_flat] <- traced$res$pullback(cts)
-    unflatten(prep$in_tree, pulled)
+    cotangents <- unflatten(prep$in_tree, pulled)
+    if (is.null(prep$wrt)) cotangents else cotangents[names(cotangents) %in% prep$wrt]
   }
   list(
     value = value,
@@ -824,7 +844,7 @@ flatten_cotangent <- function(value, cotangent, out_tree, call) {
       if (!is_dtype_float(dtype(x))) {
         cli_abort(
           c(
-            "The value of {.arg .f} has no cotangent{at}.",
+            "The value of {.arg f} has no cotangent{at}.",
             x = "It is {.val {as.character(dtype(x))}}, not a float.",
             i = "Pass {.code NULL} there."
           ),
@@ -834,7 +854,7 @@ flatten_cotangent <- function(value, cotangent, out_tree, call) {
       check_seed(x, ct, kind = "cotangent", where = at, of = "value", call = call)
     },
     flatten(value),
-    leaves_like(value, cotangent, call, "{.arg cotangent} must be structured like the value of {.arg .f}."),
+    leaves_like(value, cotangent, call, "{.arg cotangent} must be structured like the value of {.arg f}."),
     seq_len(tree_size(out_tree))
   )
 }

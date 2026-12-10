@@ -523,7 +523,7 @@ describe("the global random state in sub-graphs", {
 
   it("is threaded through a function differentiated by pullback()", {
     f <- jit(function(x) {
-      ct <- pullback(function(x) x * nv_runif(2L), x)(nv_array(c(1, 1)))
+      ct <- pullback(function(x) x * nv_runif(2L))(x)(nv_array(c(1, 1)))
       list(ct = ct$x, after = nv_runif(1L))
     })
     out <- with_nv_seed(1L, f(nv_array(c(1, 1))))
@@ -535,7 +535,7 @@ describe("the global random state in sub-graphs", {
 
   it("is threaded through a function differentiated by pushforward()", {
     f <- jit(function(x) {
-      tangent <- pushforward(function(x) x * nv_runif(2L), x)(nv_array(c(1, 1)))
+      tangent <- pushforward(function(x) x * nv_runif(2L))(x)(nv_array(c(1, 1)))
       list(tangent = tangent, after = nv_runif(1L))
     })
     out <- with_nv_seed(1L, f(nv_array(c(1, 1))))
@@ -547,7 +547,7 @@ describe("the global random state in sub-graphs", {
 
   it("is drawn from by an argument of pullback() in the trace pullback() is called in", {
     f <- jit(function(x) {
-      ct <- pullback(function(x, u) x * u, x, nv_runif(2L))(nv_array(c(1, 1)))
+      ct <- pullback(function(x, u) x * u)(x, nv_runif(2L))(nv_array(c(1, 1)))
       list(ct = ct$x, after = nv_runif(1L))
     })
     out <- with_nv_seed(1L, f(nv_array(c(1, 1))))
@@ -990,7 +990,7 @@ describe("nv_rng_state", {
     rng <- nv_rng_state(1L)
     rng_ct <- "unset"
     g <- jit(function(x, rng) {
-      ct <- pullback(f, x, rng)(nv_array(c(1, 1)))
+      ct <- pullback(f)(x, rng)(nv_array(c(1, 1)))
       rng_ct <<- ct$rng
       ct$x
     })
@@ -1003,7 +1003,7 @@ describe("nv_rng_state", {
     f <- function(x, rng) with_nv_rng_state(rng, x * nv_runif(2L))
     u <- with_nv_rng_state(nv_rng_state(1L), as_array(nv_runif(2L)))
     rng <- nv_rng_state(1L)
-    g <- jit(function(x, rng) pushforward(f, x, rng)(nv_array(c(1, 1))))
+    g <- jit(function(x, rng) pushforward(f)(x, rng)(nv_array(c(1, 1))))
     expect_equal(as_array(g(nv_array(c(1, 2)), rng)), u)
     expect_identical(state_words(rng)[[3L]], 1)
   })
