@@ -45,6 +45,16 @@
   [`hessian()`](https://r-xla.github.io/anvl/dev/reference/hessian.md)
   its Hessian, forward-over-reverse.
 - New
+  [`nv_head()`](https://r-xla.github.io/anvl/dev/reference/nv_head.md)
+  and
+  [`nv_tail()`](https://r-xla.github.io/anvl/dev/reference/nv_head.md)
+  keep the first or last elements of an array along its leading axes, as
+  [`utils::head()`](https://rdrr.io/r/utils/head.html) and
+  [`utils::tail()`](https://rdrr.io/r/utils/head.html) do.
+  [`head()`](https://rdrr.io/r/utils/head.html) and
+  [`tail()`](https://rdrr.io/r/utils/head.html) now work on anvl arrays
+  too ([\#708](https://github.com/r-xla/anvl/issues/708)).
+- New
   [`nv_split_rng_states()`](https://r-xla.github.io/anvl/dev/reference/nv_split_rng_states.md)
   splits `n` random states off a random state.
 - New [`shp()`](https://r-xla.github.io/anvl/dev/reference/shp.md)

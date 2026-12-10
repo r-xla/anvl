@@ -151,6 +151,11 @@ Functions for reshaping and rearranging arrays
 - [`nv_rev()`](https://r-xla.github.io/anvl/dev/reference/nv_rev.md)
   [`rev(`*`<AnvlArray>`*`)`](https://r-xla.github.io/anvl/dev/reference/nv_rev.md)
   : Reverse
+- [`nv_head()`](https://r-xla.github.io/anvl/dev/reference/nv_head.md)
+  [`nv_tail()`](https://r-xla.github.io/anvl/dev/reference/nv_head.md)
+  [`head(`*`<AnvlArray>`*`)`](https://r-xla.github.io/anvl/dev/reference/nv_head.md)
+  [`tail(`*`<AnvlArray>`*`)`](https://r-xla.github.io/anvl/dev/reference/nv_head.md)
+  : First or Last Elements
 - [`nv_squeeze()`](https://r-xla.github.io/anvl/dev/reference/nv_squeeze.md)
   [`nv_drop()`](https://r-xla.github.io/anvl/dev/reference/nv_squeeze.md)
   : Squeeze
