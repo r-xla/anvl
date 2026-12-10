@@ -805,6 +805,37 @@ rev.AnvlArray <- function(x) {
 #' @export
 rev.GraphBox <- rev.AnvlArray
 
+#' @rdname nv_head
+#' @param ... No additional arguments.
+#' @section The `head()` and `tail()` generics:
+#' `head()` and `tail()` call `nv_head()` and `nv_tail()`. The `keepnums`
+#' argument of `tail()` is accepted but has no effect. In base R it labels the
+#' rows and columns of a matrix, and anvl arrays carry no such labels.
+#' @method head AnvlArray
+#' @export
+head.AnvlArray <- function(x, n = 6L, ...) {
+  rlang::check_dots_empty()
+  nv_head(x, n)
+}
+
+#' @method head GraphBox
+#' @export
+head.GraphBox <- head.AnvlArray
+
+#' @rdname nv_head
+#' @param keepnums (`logical(1)`)\cr
+#'   Ignored. Accepted so that calls written for [utils::tail()] still work.
+#' @method tail AnvlArray
+#' @export
+tail.AnvlArray <- function(x, n = 6L, keepnums = TRUE, ...) {
+  rlang::check_dots_empty()
+  nv_tail(x, n)
+}
+
+#' @method tail GraphBox
+#' @export
+tail.GraphBox <- tail.AnvlArray
+
 #' @rdname nv_concatenate
 #' @section The `c()` generic:
 #' `c()` concatenates scalars and 1-D arrays into a 1-D array, like

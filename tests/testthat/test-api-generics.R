@@ -310,6 +310,28 @@ describe("rev", {
   })
 })
 
+describe("head and tail", {
+  it("call nv_head() and nv_tail()", {
+    x <- nv_array(1:10)
+    expect_equal(head(x), nv_head(x))
+    expect_equal(tail(x, 3L), nv_tail(x, 3L))
+  })
+
+  it("accept and ignore keepnums in tail()", {
+    m <- nv_matrix(1:12, nrow = 3)
+    expect_equal(tail(m, 2L, keepnums = FALSE), nv_tail(m, 2L))
+  })
+
+  it("reject other arguments", {
+    expect_error(head(nv_array(1:10), 3L, foo = 1))
+  })
+
+  it("work under jit()", {
+    f <- jit(function(x) head(x, 3L))
+    expect_equal(as.vector(f(nv_array(1:10))), 1:3)
+  })
+})
+
 describe("t", {
   it("transposes a matrix", {
     x <- nv_matrix(1:6, nrow = 2)

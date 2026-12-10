@@ -2451,6 +2451,64 @@ describe("nv_rev", {
   })
 })
 
+describe("nv_head and nv_tail", {
+  v <- array(1:10)
+  m <- matrix(1:12, nrow = 3)
+
+  it("agree with base R on a 1-D array", {
+    for (n in c(0, 1, 3, 10, 25, 1e10, Inf, -1, -9, -10, -25, -1e10, -Inf)) {
+      expect_equal(as_array(nv_head(nv_array(v), n)), utils::head(v, n), info = n)
+      expect_equal(as_array(nv_tail(nv_array(v), n)), utils::tail(v, n), info = n)
+    }
+  })
+
+  it("agree with base R on a matrix, with one value per axis", {
+    cases <- list(2L, -1L, c(2L, 3L), c(NA, 2L), c(-2L, NA), c(0L, 2L), c(Inf, -Inf), c(-Inf, 2))
+    for (n in cases) {
+      info <- deparse(n)
+      expect_equal(as_array(nv_head(nv_array(m), n)), utils::head(m, n), info = info)
+      expect_equal(
+        as_array(nv_tail(nv_array(m), n)),
+        utils::tail(m, n, keepnums = FALSE),
+        info = info
+      )
+    }
+  })
+
+  it("keep an axis when one element remains on it", {
+    expect_shape(nv_head(nv_array(v), 1L), 1L)
+    expect_shape(nv_tail(nv_array(m), 1L), c(1L, 4L))
+  })
+
+  it("return the input unchanged when nothing is removed", {
+    x <- nv_array(v)
+    expect_identical(nv_head(x, 10L), x)
+    y <- nv_array(m)
+    expect_identical(nv_tail(y, c(NA, 4L)), y)
+  })
+
+  it("return a scalar unchanged", {
+    expect_equal(as.vector(nv_head(nv_scalar(7), 3L)), 7)
+    expect_equal(as.vector(nv_tail(nv_scalar(7), 3L)), 7)
+  })
+
+  it("take n as a static argument under jit()", {
+    f <- jit(function(x, n) nv_tail(x, n), static = "n")
+    expect_equal(as_array(f(nv_array(v), n = 3L)), utils::tail(v, 3L))
+    expect_equal(as_array(f(nv_array(v), n = -7L)), utils::tail(v, -7L))
+    expect_equal(as_array(f(nv_array(v), n = -Inf)), utils::tail(v, -Inf))
+  })
+
+  it("reject an invalid n", {
+    x <- nv_array(v)
+    expect_error(nv_head(x, 2.5), "whole number")
+    expect_error(nv_head(x, NA), "whole number")
+    expect_error(nv_head(x, "3"), "whole number")
+    expect_error(nv_head(x, integer()), "whole number")
+    expect_error(nv_tail(x, c(1L, 2L)), "at most one value per axis")
+  })
+})
+
 describe("nv_which_max / nv_which_min", {
   m <- nv_matrix(c(3, 1, 5, 2, 4, 0), nrow = 2, byrow = TRUE)
   mr <- as_array(m)
