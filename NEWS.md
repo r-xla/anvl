@@ -18,6 +18,10 @@
 
 ## Features
 
+* On the CPU, the Poisson tail series used by `nv_ppois()` and `nv_qpois()`
+  moves to a C++ SIMD kernel, called by XLA as a custom call and run on XLA's
+  thread pool. Roughly halves compile time, and gives 2-10x speedup when they
+  are required.
 * New `pushforward()` and `value_and_pushforward()` differentiate in forward
   mode: `pushforward(f)(x)` is the pushforward of `f` at `x`, which takes a
   tangent of the arguments to that of the result.

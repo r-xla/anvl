@@ -44,6 +44,9 @@ Suggests:
     quickr (>= 0.3.0),
     safetensors (>= 0.2.0),
     testthat (>= 3.0.0)
+LinkingTo:
+    highway,
+    pjrt
 Remotes:
     r-xla/pjrt@develop-new,
     r-xla/stablehlo@develop-new
@@ -51,6 +54,7 @@ Additional_repositories: https://r-xla.r-universe.dev
 Config/testthat/edition: 3
 Config/Needs/website: Rcpp
 Encoding: UTF-8
+SystemRequirements: C++20
 Roxygen: list(markdown = TRUE)
 Collate:
     'aaa.R'
@@ -77,6 +81,7 @@ Collate:
     'backend-quickr.R'
     'bibentries.R'
     'box.R'
+    'cpu-kernels.R'
     'custom-call.R'
     'graph-passes.R'
     'graph.R'
@@ -102,4 +107,4 @@ Collate:
     'stablehlo.R'
     'transformation.R'
     'zzz.R'
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.1

@@ -622,6 +622,24 @@ prim_clamp[["stablehlo"]] <- function(x, min, max, output_types) {
   list(hlo_clamp(min, hlo_broadcast_scalar(x, output_types), max, output_types = output_types))
 }
 
+# On the CPU we call anvl's `anvl_poisson_series` kernel in src/, through
+# `nv_custom_call()`. The kernel accepts each operand either as a scalar or with
+# the shape of the result, so we don't need to broadcast. It reads every buffer
+# in the default layout, which is the one `nv_custom_call()` uses when we don't
+# give it any. On other platforms, and for data types the kernel doesn't
+# support, we lower `poisson_series()` in place instead.
+prim_poisson_series[["stablehlo"]] <- function(k, lambda) {
+  fn <- if (use_cpu_kernel(k)) {
+    function(k, lambda) {
+      out_type <- AbstractArray(dtype(k), if (naxes(k)) shape(k) else shape(lambda))
+      nv_custom_call("anvl_poisson_series", k, lambda, output_types = out_type)
+    }
+  } else {
+    function(k, lambda) poisson_series(k, lambda, lambda <= k, dtype(k) == "f32")
+  }
+  lower_inline(fn, list(k = k, lambda = lambda))
+}
+
 prim_rev[["stablehlo"]] <- function(x, axes, output_types) {
   list(hlo_reverse(x, xla_dims(axes, naxes(x)), output_types = output_types))
 }
