@@ -85,8 +85,8 @@ rule_vectorize(params = list(perm = vec_axis_map()))
 #> $params$perm
 #> function (x, size) 
 #> c(x, length(x) + 1L)
-#> <bytecode: 0x5bd2be416038>
-#> <environment: 0x5bd2be415d60>
+#> <bytecode: 0x5eb46418e180>
+#> <environment: 0x5eb46418e458>
 #> attr(,"class")
 #> [1] "anvl_param_kind"
 #> 
