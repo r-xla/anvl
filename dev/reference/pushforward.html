@@ -25,7 +25,8 @@ pushforward.
 
 .f runs once, when pushforward() is called. The pushforward can be
 called more than once, e.g. with every unit vector to build a Jacobian
-column by column."><meta property="og:description" content="Evaluate .f at the arguments ... and return its pushforward: the
+column by column. jacobian() pushes forward all of them at once, with
+vectorize()."><meta property="og:description" content="Evaluate .f at the arguments ... and return its pushforward: the
 function that takes a tangent of the arguments – a direction to move them
 in – to the corresponding tangent of the result, by forward-mode automatic
 differentiation. That is the Jacobian of .f times the tangent, the
@@ -45,7 +46,8 @@ pushforward.
 
 .f runs once, when pushforward() is called. The pushforward can be
 called more than once, e.g. with every unit vector to build a Jacobian
-column by column."><meta property="og:image" content="https://r-xla.github.io/anvl/logo.svg"><meta name="robots" content="noindex"></head><body>
+column by column. jacobian() pushes forward all of them at once, with
+vectorize()."><meta property="og:image" content="https://r-xla.github.io/anvl/logo.svg"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -139,7 +141,8 @@ gives the \(j\)-th column of the Jacobian.</p><ul><li><p><code>pushforward()</co
 pushforward.</p></li>
 </ul><p><code>.f</code> runs once, when <code>pushforward()</code> is called. The pushforward can be
 called more than once, e.g. with every unit vector to build a Jacobian
-column by column.</p>
+column by column. <code><a href="jacobian.html">jacobian()</a></code> pushes forward all of them at once, with
+<code><a href="vectorize.html">vectorize()</a></code>.</p>
     </div>
 
     <div class="section level2">

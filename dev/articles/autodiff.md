@@ -155,6 +155,34 @@ costs a small multiple of evaluating \\f\\, so the work grows with \\n\\
 in forward mode and with \\m\\ in reverse mode. Reverse mode is
 therefore cheaper when \\n \gg m\\, and forward mode when \\n \ll m\\.
 
+[`jacobian()`](https://r-xla.github.io/anvl/dev/reference/jacobian.md)
+computes the whole Jacobian of a function either way. It returns a
+function of the same arguments, whose result has a block for each
+argument, of the shape of the result followed by that of the argument.
+With `mode = "backward"` (the default) it pulls back a unit cotangent
+for every element of the result, and with `mode = "forward"` it pushes
+forward a unit tangent for every element of the arguments, all of them
+at once with
+[`vectorize()`](https://r-xla.github.io/anvl/dev/reference/vectorize.md):
+
+``` r
+
+jit(jacobian(f))(x)
+#> $x
+#> AnvlArray
+#>  2 0 0
+#>  2 4 0
+#>  2 4 6
+#> [ CPUf32{3,3} ]
+jit(jacobian(f, mode = "forward"))(x)
+#> $x
+#> AnvlArray
+#>  2 0 0
+#>  2 4 0
+#>  2 4 6
+#> [ CPUf32{3,3} ]
+```
+
 For a function whose result is a single float scalar, such as a loss,
 the pullback of the cotangent `1` is the gradient, which
 [`gradient()`](https://r-xla.github.io/anvl/dev/reference/gradient.md)
@@ -200,6 +228,62 @@ the standard way to compute such Hessian-vector products: one costs a
 small constant multiple of evaluating the function. A full Hessian takes
 \\n\\ of them, one per column, or fewer when it is sparse. See Griewank
 and Walther (2008, chap. 5 and 8) for more.
+
+[`hessian()`](https://r-xla.github.io/anvl/dev/reference/hessian.md)
+computes the full Hessian of a function that returns a scalar this way:
+the gradient in reverse mode, and its Jacobian in forward mode. It holds
+the second derivatives with respect to the arguments `a` and `b` at
+`[[a]][[b]]`:
+
+``` r
+
+jit(hessian(g))(x)
+#> $x
+#> $x$x
+#> AnvlArray
+#>  2.0000 0.0000 0.0000
+#>  0.0000 1.3333 0.0000
+#>  0.0000 0.0000 0.6667
+#> [ CPUf32{3,3} ]
+```
+
+Second derivatives do not depend on the order in which they are taken,
+so the Hessian is symmetric: the block at `[[b]][[a]]` holds the same
+derivatives as the one at `[[a]][[b]]`, with the axes of `a` and those
+of `b` swapped. For a function of two vectors, the two blocks are each
+other’s transpose:
+
+``` r
+
+h <- function(x, w) sum(x^2L) * sum(w^3L)
+w <- nv_array(c(1, 2))
+h_hessian <- jit(hessian(h))(x, w)
+h_hessian$x$w
+#> AnvlArray
+#>   6 24
+#>  12 48
+#>  18 72
+#> [ CPUf32{3,2} ]
+h_hessian$w$x
+#> AnvlArray
+#>   6 12 18
+#>  24 48 72
+#> [ CPUf32{2,3} ]
+```
+
+To get one block alone, select it inside the jitted function. XLA, which
+compiles the function, then leaves out what that block does not need,
+such as the gradient with respect to `w`:
+
+``` r
+
+jit(function(x, w) hessian(h)(x, w)$x$w)(x, w)
+#> AnvlArray
+#>   6 24
+#>  12 48
+#>  18 72
+#> [ CPUf32{3,2} ]
+```
 
 Some functions, such as [`abs()`](https://rdrr.io/r/base/MathFun.html),
 [`max()`](https://rdrr.io/r/base/Extremes.html) or a comparison like

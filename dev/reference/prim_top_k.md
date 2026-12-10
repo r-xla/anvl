@@ -53,6 +53,8 @@ ties are broken by lower index first.
 
 - `pullback`
 
+- `pushforward`
+
 - `vectorize`
 
 ## StableHLO

@@ -270,11 +270,34 @@ from the left, one pullback per row:</p>
 costs a small multiple of evaluating <span class="math inline">\(f\)</span>, so the work grows with <span class="math inline">\(n\)</span> in forward mode and with <span class="math inline">\(m\)</span> in reverse mode. Reverse mode is
 therefore cheaper when <span class="math inline">\(n \gg m\)</span>, and
 forward mode when <span class="math inline">\(n \ll m\)</span>.</p>
+<p><code><a href="../reference/jacobian.html">jacobian()</a></code> computes the whole Jacobian of a function
+either way. It returns a function of the same arguments, whose result
+has a block for each argument, of the shape of the result followed by
+that of the argument. With <code>mode = "backward"</code> (the default)
+it pulls back a unit cotangent for every element of the result, and with
+<code>mode = "forward"</code> it pushes forward a unit tangent for every
+element of the arguments, all of them at once with
+<code><a href="../reference/vectorize.html">vectorize()</a></code>:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="fu"><a href="../reference/jacobian.html">jacobian</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
+<span><span class="co">#&gt; $x</span></span>
+<span><span class="co">#&gt; AnvlArray</span></span>
+<span><span class="co">#&gt;  2 0 0</span></span>
+<span><span class="co">#&gt;  2 4 0</span></span>
+<span><span class="co">#&gt;  2 4 6</span></span>
+<span><span class="co">#&gt; [ CPUf32{3,3} ]</span></span>
+<span><span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="fu"><a href="../reference/jacobian.html">jacobian</a></span><span class="op">(</span><span class="va">f</span>, mode <span class="op">=</span> <span class="st">"forward"</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
+<span><span class="co">#&gt; $x</span></span>
+<span><span class="co">#&gt; AnvlArray</span></span>
+<span><span class="co">#&gt;  2 0 0</span></span>
+<span><span class="co">#&gt;  2 4 0</span></span>
+<span><span class="co">#&gt;  2 4 6</span></span>
+<span><span class="co">#&gt; [ CPUf32{3,3} ]</span></span></code></pre></div>
 <p>For a function whose result is a single float scalar, such as a loss,
 the pullback of the cotangent <code>1</code> is the gradient, which
 <code><a href="../reference/gradient.html">gradient()</a></code> computes directly. It returns a function with
 the same arguments, which returns their gradients:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu">f</span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">g_gradient</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gradient.html">gradient</a></span><span class="op">(</span><span class="va">g</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">g_gradient</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
@@ -290,7 +313,7 @@ returns the value of the function as well.</p>
 <p>The two modes also combine: the pushforward of the gradient along
 <span class="math inline">\(v\)</span> is the product of the Hessian
 with <span class="math inline">\(v\)</span>:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g_grad_x</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="../reference/gradient.html">gradient</a></span><span class="op">(</span><span class="va">g</span><span class="op">)</span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">$</span><span class="va">x</span></span>
 <span><span class="va">hvp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">v</span><span class="op">)</span> <span class="fu"><a href="../reference/pushforward.html">pushforward</a></span><span class="op">(</span><span class="va">g_grad_x</span>, <span class="va">x</span><span class="op">)</span><span class="op">(</span><span class="va">v</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">hvp</span><span class="op">(</span><span class="va">x</span>, <span class="va">e1</span><span class="op">)</span></span>
@@ -305,6 +328,50 @@ products: one costs a small constant multiple of evaluating the
 function. A full Hessian takes <span class="math inline">\(n\)</span> of
 them, one per column, or fewer when it is sparse. See <span class="citation">Griewank and Walther (2008, chap. 5 and 8)</span> for
 more.</p>
+<p><code><a href="../reference/hessian.html">hessian()</a></code> computes the full Hessian of a function that
+returns a scalar this way: the gradient in reverse mode, and its
+Jacobian in forward mode. It holds the second derivatives with respect
+to the arguments <code>a</code> and <code>b</code> at
+<code>[[a]][[b]]</code>:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="fu"><a href="../reference/hessian.html">hessian</a></span><span class="op">(</span><span class="va">g</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
+<span><span class="co">#&gt; $x</span></span>
+<span><span class="co">#&gt; $x$x</span></span>
+<span><span class="co">#&gt; AnvlArray</span></span>
+<span><span class="co">#&gt;  2.0000 0.0000 0.0000</span></span>
+<span><span class="co">#&gt;  0.0000 1.3333 0.0000</span></span>
+<span><span class="co">#&gt;  0.0000 0.0000 0.6667</span></span>
+<span><span class="co">#&gt; [ CPUf32{3,3} ]</span></span></code></pre></div>
+<p>Second derivatives do not depend on the order in which they are
+taken, so the Hessian is symmetric: the block at <code>[[b]][[a]]</code>
+holds the same derivatives as the one at <code>[[a]][[b]]</code>, with
+the axes of <code>a</code> and those of <code>b</code> swapped. For a
+function of two vectors, the two blocks are each other’s transpose:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">h</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">w</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">x</span><span class="op">^</span><span class="fl">2L</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">w</span><span class="op">^</span><span class="fl">3L</span><span class="op">)</span></span>
+<span><span class="va">w</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">h_hessian</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="fu"><a href="../reference/hessian.html">hessian</a></span><span class="op">(</span><span class="va">h</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="va">x</span>, <span class="va">w</span><span class="op">)</span></span>
+<span><span class="va">h_hessian</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">w</span></span>
+<span><span class="co">#&gt; AnvlArray</span></span>
+<span><span class="co">#&gt;   6 24</span></span>
+<span><span class="co">#&gt;  12 48</span></span>
+<span><span class="co">#&gt;  18 72</span></span>
+<span><span class="co">#&gt; [ CPUf32{3,2} ]</span></span>
+<span><span class="va">h_hessian</span><span class="op">$</span><span class="va">w</span><span class="op">$</span><span class="va">x</span></span>
+<span><span class="co">#&gt; AnvlArray</span></span>
+<span><span class="co">#&gt;   6 12 18</span></span>
+<span><span class="co">#&gt;  24 48 72</span></span>
+<span><span class="co">#&gt; [ CPUf32{2,3} ]</span></span></code></pre></div>
+<p>To get one block alone, select it inside the jitted function. XLA,
+which compiles the function, then leaves out what that block does not
+need, such as the gradient with respect to <code>w</code>:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">w</span><span class="op">)</span> <span class="fu"><a href="../reference/hessian.html">hessian</a></span><span class="op">(</span><span class="va">h</span><span class="op">)</span><span class="op">(</span><span class="va">x</span>, <span class="va">w</span><span class="op">)</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">w</span><span class="op">)</span><span class="op">(</span><span class="va">x</span>, <span class="va">w</span><span class="op">)</span></span>
+<span><span class="co">#&gt; AnvlArray</span></span>
+<span><span class="co">#&gt;   6 24</span></span>
+<span><span class="co">#&gt;  12 48</span></span>
+<span><span class="co">#&gt;  18 72</span></span>
+<span><span class="co">#&gt; [ CPUf32{3,2} ]</span></span></code></pre></div>
 <p>Some functions, such as <code><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs()</a></code>, <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max()</a></code> or a
 comparison like <code>x &gt; 0</code>, are differentiable everywhere
 except on a set of measure zero; a comparison is constant almost
@@ -314,7 +381,7 @@ frameworks such as PyTorch. For example,
 <code>nv_ifelse(x &gt; 0, x, 0)</code> only uses the comparison to
 select values, so the gradient is <code>1</code> where <code>x</code> is
 positive and <code>0</code> elsewhere:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">relu_sum</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="../reference/nv_ifelse.html">nv_ifelse</a></span><span class="op">(</span><span class="va">x</span> <span class="op">&gt;</span> <span class="fl">0</span>, <span class="va">x</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">relu_sum_gradient</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="fu"><a href="../reference/gradient.html">gradient</a></span><span class="op">(</span><span class="va">relu_sum</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">relu_sum_gradient</span><span class="op">(</span><span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>

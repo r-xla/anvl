@@ -23,7 +23,8 @@ value_and_pullback() returns both the result of .f and its pullback.
 
 
 .f runs once, when pullback() is called. The pullback can be called more
-than once, e.g. with every unit vector to build a Jacobian row by row."><meta property="og:description" content="Evaluate .f at the arguments ... and return its pullback: the function
+than once, e.g. with every unit vector to build a Jacobian row by row.
+jacobian() pulls back all of them at once, with vectorize()."><meta property="og:description" content="Evaluate .f at the arguments ... and return its pullback: the function
 that takes a cotangent of the result and returns the corresponding cotangent
 back to the arguments, by reverse-mode automatic differentiation. That is
 the cotangent times the Jacobian of .f, the vector-Jacobian product.
@@ -41,7 +42,8 @@ value_and_pullback() returns both the result of .f and its pullback.
 
 
 .f runs once, when pullback() is called. The pullback can be called more
-than once, e.g. with every unit vector to build a Jacobian row by row."><meta property="og:image" content="https://r-xla.github.io/anvl/logo.svg"><meta name="robots" content="noindex"></head><body>
+than once, e.g. with every unit vector to build a Jacobian row by row.
+jacobian() pulls back all of them at once, with vectorize()."><meta property="og:image" content="https://r-xla.github.io/anvl/logo.svg"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -133,7 +135,8 @@ the \(i\)-th unit vector as \(w\), it gives the \(i\)-th row
 of the Jacobian.</p><ul><li><p><code>pullback()</code> returns only the pullback.</p></li>
 <li><p><code>value_and_pullback()</code> returns both the result of <code>.f</code> and its pullback.</p></li>
 </ul><p><code>.f</code> runs once, when <code>pullback()</code> is called. The pullback can be called more
-than once, e.g. with every unit vector to build a Jacobian row by row.</p>
+than once, e.g. with every unit vector to build a Jacobian row by row.
+<code><a href="jacobian.html">jacobian()</a></code> pulls back all of them at once, with <code><a href="vectorize.html">vectorize()</a></code>.</p>
     </div>
 
     <div class="section level2">

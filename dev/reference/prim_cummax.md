@@ -42,6 +42,8 @@ Both have the input's shape.
 
 - `pullback`
 
+- `pushforward`
+
 - `vectorize`
 
 ## StableHLO

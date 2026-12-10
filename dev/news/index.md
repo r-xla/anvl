@@ -39,6 +39,12 @@
   function, which takes a tangent of the arguments to that of the
   result.
 - New
+  [`jacobian()`](https://r-xla.github.io/anvl/dev/reference/jacobian.md)
+  computes the Jacobian of a function, in backward or forward mode
+  (`mode`), and
+  [`hessian()`](https://r-xla.github.io/anvl/dev/reference/hessian.md)
+  its Hessian, forward-over-reverse.
+- New
   [`nv_split_rng_states()`](https://r-xla.github.io/anvl/dev/reference/nv_split_rng_states.md)
   splits `n` random states off a random state.
 - New [`shp()`](https://r-xla.github.io/anvl/dev/reference/shp.md)

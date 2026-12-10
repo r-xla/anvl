@@ -43,6 +43,8 @@ axes removed (`drop = TRUE`) or set to 1 (`drop = FALSE`).
 
 - `pullback`
 
+- `pushforward`
+
 - `vectorize`
 
 ## StableHLO

@@ -76,10 +76,12 @@
 <url><loc>https://r-xla.github.io/anvl/dev/reference/graph_gradient.html</loc></url>
 <url><loc>https://r-xla.github.io/anvl/dev/reference/graph_to_quickr_function.html</loc></url>
 <url><loc>https://r-xla.github.io/anvl/dev/reference/graph_to_quickr_r_function.html</loc></url>
+<url><loc>https://r-xla.github.io/anvl/dev/reference/hessian.html</loc></url>
 <url><loc>https://r-xla.github.io/anvl/dev/reference/index.html</loc></url>
 <url><loc>https://r-xla.github.io/anvl/dev/reference/install_anvl.html</loc></url>
 <url><loc>https://r-xla.github.io/anvl/dev/reference/is_device.html</loc></url>
 <url><loc>https://r-xla.github.io/anvl/dev/reference/is_dtype.html</loc></url>
+<url><loc>https://r-xla.github.io/anvl/dev/reference/jacobian.html</loc></url>
 <url><loc>https://r-xla.github.io/anvl/dev/reference/jit.html</loc></url>
 <url><loc>https://r-xla.github.io/anvl/dev/reference/jit_cache_size.html</loc></url>
 <url><loc>https://r-xla.github.io/anvl/dev/reference/length.AnvlArray.html</loc></url>

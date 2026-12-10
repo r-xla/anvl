@@ -258,11 +258,11 @@ graphs and error messages name a function the reader can look up.
 `new_primitive(tags = )`, a plain
 [`character()`](https://rdrr.io/r/base/character.html) for internal use
 that says what kind of operation it is (the tags in use,
-`"elementwise"`, `"reduction"`, `"cumulative"` and `"linear"`, are
-listed in `R/primitive.R`); a rule shared by every primitive of a kind,
-or derived from another of their rules, is assigned from the tag
-(`primitives_tagged()`), so a new primitive of that kind gets it without
-being added to a list.
+`"elementwise"`, `"reduction"`, `"cumulative"`, `"linear"` and
+`"bilinear"`, are listed in `R/primitive.R`); a rule shared by every
+primitive of a kind, or derived from another of their rules, is assigned
+from the tag (`primitives_tagged()`), so a new primitive of that kind
+gets it without being added to a list.
 [`new_primitive()`](https://r-xla.github.io/anvl/dev/reference/new_primitive.md)
 lexically binds `self` (the `AnvlPrimitiveDef`) into the body’s
 enclosing environment, so inside a primitive body you write
@@ -293,7 +293,9 @@ only `side_effect_fork()` calls). Interpretation rules are accessed via
   so the pullback rule applied to a tangent gives that tangent’s
   pushforward. A primitive tagged `"linear"` – linear in its float
   operands, its other operands, such as start indices, held fixed – gets
-  one that applies the primitive itself to the tangents.
+  one that applies the primitive itself to the tangents, and one tagged
+  `"bilinear"` one that applies it to each tangent in place of its
+  operand.
 - **`quickr`** – R-native lowering rules in `R/rules-quickr.R` for the
   quickr backend.
 - **`vectorize`** – Batching rules for
@@ -421,10 +423,10 @@ Each rule of each primitive should be tested. Tests are organized as:
   differentiate), and each entry is checked against the pullback: every
   element of the tangent `J t` against `<J^T e_i, t>`, and
   forward-over-reverse against reverse-over-reverse (the Hessian is
-  symmetric). A rule derived from a tag (`"elementwise"` or `"linear"`)
-  needs no entry: one example of each (`prim_mul`, `prim_concatenate`)
-  checks the derivation itself. torch has no forward mode to compare
-  with.
+  symmetric). A rule derived from a tag (`"elementwise"`, `"linear"` or
+  `"bilinear"`) needs no entry: one example of each (`prim_mul`,
+  `prim_concatenate`, `prim_dot_general`) checks the derivation itself.
+  torch has no forward mode to compare with.
 - `tests/testthat/test-primitives-vectorize.R` – every vectorize rule
   through `autotest_vectorize()` (`helper-vectorize.R`), which compares
   against applying the primitive slice by slice

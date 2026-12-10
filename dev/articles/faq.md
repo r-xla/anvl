@@ -58,7 +58,7 @@ system.time(mul_n(x, 20))
 ```
 
     ##    user  system elapsed 
-    ##   1.395   1.486   1.020
+    ##   1.019   1.067   0.788
 
 ``` r
 
@@ -70,7 +70,7 @@ system.time(await(mul_n(x, 20)))
 ```
 
     ##    user  system elapsed 
-    ##   1.237   3.830   2.489
+    ##   1.134   3.636   2.315
 
 ## How do I control the number of threads used by XLA?
 

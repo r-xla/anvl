@@ -124,6 +124,8 @@ and each spatial axis the number of window positions along it.
 
 - `pullback`
 
+- `pushforward`
+
 - `vectorize`
 
 ## StableHLO

@@ -125,7 +125,7 @@ prim_scatter(
 
   or a binary function `f(old, new)` of two scalars at `x`'s data type,
   which returns one. Only a named `update_fn` can be differentiated, see
-  section Gradients.
+  section Derivatives.
 
 ## Value
 
@@ -145,23 +145,25 @@ When multiple indices in `scatter_indices` map to the same element of
 vary between plugins ("cpu", "cuda"), which matters for `"replace"`,
 where one of them is the one that ends up written.
 
-## Gradients
+## Derivatives
 
 [`gradient()`](https://r-xla.github.io/anvl/dev/reference/gradient.md)
-differentiates a scatter whose `update_fn` is one of the names, but not
-a function, even one that computes the same.
+and
+[`pushforward()`](https://r-xla.github.io/anvl/dev/reference/pushforward.md)
+differentiate a scatter whose `update_fn` is one of the names, but not a
+function, even one that computes the same.
 
-- With `"replace"`, an update gets the gradient only where it is the one
-  that was written.
+- With `"replace"`, an update contributes to the derivative only where
+  it is the one that was written.
 
-- With `"mul"`, the gradient with respect to `update` needs
+- With `"mul"`, the derivative with respect to `update` needs
   `unique_indices = TRUE`.
 
 - With `"max"` and `"min"`, `x` and the updates that tie for the result
-  share its gradient equally.
+  share its derivative equally.
 
-An update that falls outside of `x`, and is therefore ignored, gets a
-gradient of zero.
+An update that falls outside of `x`, and is therefore ignored, has a
+derivative of zero.
 
 ## Implemented Rules
 
@@ -170,6 +172,8 @@ gradient of zero.
 - `quickr`
 
 - `pullback`
+
+- `pushforward`
 
 - `vectorize`
 

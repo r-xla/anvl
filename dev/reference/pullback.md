@@ -22,6 +22,9 @@ Jacobian.
 `.f` runs once, when `pullback()` is called. The pullback can be called
 more than once, e.g. with every unit vector to build a Jacobian row by
 row.
+[`jacobian()`](https://r-xla.github.io/anvl/dev/reference/jacobian.md)
+pulls back all of them at once, with
+[`vectorize()`](https://r-xla.github.io/anvl/dev/reference/vectorize.md).
 
 ## Usage
 

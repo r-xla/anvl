@@ -21,6 +21,9 @@ gives the \\j\\-th column of the Jacobian.
 `.f` runs once, when `pushforward()` is called. The pushforward can be
 called more than once, e.g. with every unit vector to build a Jacobian
 column by column.
+[`jacobian()`](https://r-xla.github.io/anvl/dev/reference/jacobian.md)
+pushes forward all of them at once, with
+[`vectorize()`](https://r-xla.github.io/anvl/dev/reference/vectorize.md).
 
 ## Usage
 

@@ -833,6 +833,10 @@ Code transformations
 - [`pushforward()`](https://r-xla.github.io/anvl/dev/reference/pushforward.md)
   [`value_and_pushforward()`](https://r-xla.github.io/anvl/dev/reference/pushforward.md)
   : Pushforwards
+- [`jacobian()`](https://r-xla.github.io/anvl/dev/reference/jacobian.md)
+  : Jacobians
+- [`hessian()`](https://r-xla.github.io/anvl/dev/reference/hessian.md) :
+  Hessians
 - [`vectorize()`](https://r-xla.github.io/anvl/dev/reference/vectorize.md)
   **\[experimental\]** : Vectorize a Function
 

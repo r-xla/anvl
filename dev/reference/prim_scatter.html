@@ -211,7 +211,7 @@ How an update combines with the value in <code>x</code> it lands on. One of</p><
 <li><p><code>"max"</code>, <code>"min"</code>: the larger or the smaller of the two,</p></li>
 </ul><p>or a binary function <code>f(old, new)</code> of two scalars at <code>x</code>'s data type,
 which returns one. Only a named <code>update_fn</code> can be differentiated, see
-section Gradients.</p></dd>
+section Derivatives.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -237,18 +237,18 @@ between plugins ("cpu", "cuda"), which matters for <code>"replace"</code>, where
 of them is the one that ends up written.</p>
     </div>
     <div class="section level2">
-    <h2 id="gradients">Gradients<a class="anchor" aria-label="anchor" href="#gradients"></a></h2>
+    <h2 id="derivatives">Derivatives<a class="anchor" aria-label="anchor" href="#derivatives"></a></h2>
 
 
-<p><code><a href="gradient.html">gradient()</a></code> differentiates a scatter whose <code>update_fn</code> is one of the names,
-but not a function, even one that computes the same.</p><ul><li><p>With <code>"replace"</code>, an update gets the gradient only where it is the one
-that was written.</p></li>
-<li><p>With <code>"mul"</code>, the gradient with respect to <code>update</code> needs
+<p><code><a href="gradient.html">gradient()</a></code> and <code><a href="pushforward.html">pushforward()</a></code> differentiate a scatter whose <code>update_fn</code>
+is one of the names, but not a function, even one that computes the same.</p><ul><li><p>With <code>"replace"</code>, an update contributes to the derivative only where it is
+the one that was written.</p></li>
+<li><p>With <code>"mul"</code>, the derivative with respect to <code>update</code> needs
 <code>unique_indices = TRUE</code>.</p></li>
 <li><p>With <code>"max"</code> and <code>"min"</code>, <code>x</code> and the updates that tie for the result
-share its gradient equally.</p></li>
-</ul><p>An update that falls outside of <code>x</code>, and is therefore ignored, gets a
-gradient of zero.</p>
+share its derivative equally.</p></li>
+</ul><p>An update that falls outside of <code>x</code>, and is therefore ignored, has a
+derivative of zero.</p>
     </div>
     <div class="section level2">
     <h2 id="implemented-rules">Implemented Rules<a class="anchor" aria-label="anchor" href="#implemented-rules"></a></h2>
@@ -257,6 +257,7 @@ gradient of zero.</p>
 <ul><li><p><code>stablehlo</code></p></li>
 <li><p><code>quickr</code></p></li>
 <li><p><code>pullback</code></p></li>
+<li><p><code>pushforward</code></p></li>
 <li><p><code>vectorize</code></p></li>
 </ul></div>
     <div class="section level2">
