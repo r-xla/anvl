@@ -205,9 +205,11 @@ Each rule of each primitive should be tested. Tests are organized as:
   pushforward rule of its own needs an entry in `pushforward_cases` (inputs from its domain, the
   arguments to differentiate), and each entry is checked against the pullback: every element of
   the tangent `J t` against `<J^T e_i, t>`, and forward-over-reverse against reverse-over-reverse
-  (the Hessian is symmetric). A rule derived from a tag (`"elementwise"`, `"linear"` or
-  `"bilinear"`) needs no entry: one example of each (`prim_mul`, `prim_concatenate`,
-  `prim_dot_general`) checks the derivation itself. torch has no forward mode to compare with.
+  (the Hessian is symmetric). A primitive without a pullback rule (`prim_while()`) is checked
+  against the pullback of a `reference` that computes the same without it. A rule derived from a
+  tag (`"elementwise"`, `"linear"` or `"bilinear"`) needs no entry: one example of each
+  (`prim_mul`, `prim_concatenate`, `prim_dot_general`) checks the derivation itself. torch has no
+  forward mode to compare with.
 - `tests/testthat/test-primitives-vectorize.R` -- every vectorize rule through `autotest_vectorize()`
   (`helper-vectorize.R`), which compares against applying the primitive slice by slice
 

@@ -2913,6 +2913,11 @@ prim_scan <- new_primitive(
 #' `fn` may close over traced values, but [gradient()] cannot differentiate
 #' with respect to those, as `rule` only gives the gradient with respect to
 #' `args`. Pass such a value through `args` instead.
+#'
+#' `rule` replaces reverse mode only: [pushforward()] differentiates the
+#' operations of `fn`, with respect to `args` and to what `fn` closes over
+#' alike. The tangent is computed with those operations, so [gradient()] of it
+#' differentiates them in reverse mode, not `rule`.
 #' @templateVar primitive_id custom_gradient
 #' @template section_rules
 #' @section StableHLO:
