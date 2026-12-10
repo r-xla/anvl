@@ -29,7 +29,7 @@ derivatives of \code{f} with respect to the arrays \code{a} and \code{b} are at
 Return a new function that computes the Hessian of \code{f}, a function that
 returns a single float scalar: its second derivatives with respect to
 every two elements of its arguments. It is the \code{\link[=jacobian]{jacobian()}} of the
-\code{\link[=gradient]{gradient()}} of \code{f}, forward-over-reverse: the gradient in backward mode,
+\code{\link[=gradient]{gradient()}} of \code{f}, forward-over-reverse: the gradient in reverse mode,
 and its Jacobian in forward mode, vectorized over a unit tangent for every
 element of the arguments. The returned function has the same signature as
 \code{f}.

@@ -1,7 +1,7 @@
 # The Jacobian of `f`, a function of one array returning one, at the R array
 # `x`, stacked from the pushforwards of the unit tangents (`mode = "forward"`),
 # its columns, or from the pullbacks of the unit cotangents
-# (`mode = "backward"`), its rows: of shape c(dim(f(x)), dim(x)).
+# (`mode = "reverse"`), its rows: of shape c(dim(f(x)), dim(x)).
 stacked_jacobian <- function(f, x, mode) {
   x_array <- nv_array(x, dtype = "f64")
   y_shape <- shape(jit(f)(x_array))
@@ -37,7 +37,7 @@ describe("jacobian", {
     withr::local_seed(1L)
     x <- array(rnorm(6L), c(2L, 3L))
     f <- function(x) t(sin(x)) * sum(x^2L)
-    for (mode in c("backward", "forward")) {
+    for (mode in c("reverse", "forward")) {
       out <- jit(jacobian(f, mode = mode))(nv_array(x, dtype = "f64"))
       expect_equal(as_array(out$x), stacked_jacobian(f, x, mode), tolerance = 1e-12)
     }
@@ -48,22 +48,22 @@ describe("jacobian", {
     x <- array(runif(6L, 0.5, 2), c(2L, 3L))
     f <- function(x, s) exp(x) * s - x / s
     args <- list(nv_array(x, dtype = "f64"), nv_scalar(1.5, dtype = "f64"))
-    backward <- as_arrays(do.call(jit(jacobian(f)), args))
+    reverse <- as_arrays(do.call(jit(jacobian(f)), args))
     forward <- as_arrays(do.call(jit(jacobian(f, mode = "forward")), args))
-    expect_equal(forward, backward, tolerance = 1e-12)
+    expect_equal(forward, reverse, tolerance = 1e-12)
     # the element of the value at [i, j] depends on that of x at [i, j] alone
-    expect_equal(dim(backward$x), c(2L, 3L, 2L, 3L))
+    expect_equal(dim(reverse$x), c(2L, 3L, 2L, 3L))
     expected <- array(0, c(2L, 3L, 2L, 3L))
     idx <- which(array(TRUE, c(2L, 3L)), arr.ind = TRUE)
     expected[cbind(idx, idx)] <- exp(x[idx]) * 1.5 - 1 / 1.5
-    expect_equal(backward$x, expected, tolerance = 1e-12)
-    expect_equal(backward$s, exp(x) + x / 1.5^2, tolerance = 1e-12)
+    expect_equal(reverse$x, expected, tolerance = 1e-12)
+    expect_equal(reverse$s, exp(x) + x / 1.5^2, tolerance = 1e-12)
   })
 
   it("replaces every float array of the value by its derivatives, and gives others NULL", {
     x <- nv_array(c(1, 2), dtype = "f64")
     f <- function(x) list(sq = x^2L, nested = list(sin = sin(x), positive = x > 0))
-    for (mode in c("backward", "forward")) {
+    for (mode in c("reverse", "forward")) {
       out <- as_arrays(jit(jacobian(f, mode = mode))(x))
       expect_equal(out$sq$x, diag(c(2, 4)))
       expect_equal(out$nested$sin$x, diag(cos(c(1, 2))))
@@ -76,7 +76,7 @@ describe("jacobian", {
     f <- function(params, scale) (params$w * params$b) * scale
     params <- list(w = nv_array(c(1, 2), dtype = "f64"), b = nv_array(c(3, 4), dtype = "f64"))
     scale <- nv_scalar(2, dtype = "f64")
-    for (mode in c("backward", "forward")) {
+    for (mode in c("reverse", "forward")) {
       out <- as_arrays(jit(jacobian(f, wrt = "params", mode = mode))(params, scale))
       expect_named(out, "params")
       expect_equal(out$params$w, diag(c(6, 8)))
@@ -86,7 +86,7 @@ describe("jacobian", {
 
   it("holds an integer array argument outside wrt fixed", {
     f <- function(x, k) x * nv_convert(k, "f64")
-    for (mode in c("backward", "forward")) {
+    for (mode in c("reverse", "forward")) {
       out <- jit(jacobian(f, wrt = "x", mode = mode))(nv_array(c(1, 2), dtype = "f64"), nv_array(c(2L, 3L)))
       expect_equal(as_array(out$x), diag(c(2, 3)))
     }
@@ -96,7 +96,7 @@ describe("jacobian", {
     f <- function(x, y) list(a = x * 2, b = y * 3)
     x <- nv_array(c(1, 2), dtype = "f64")
     y <- nv_array(c(1, 2, 3), dtype = "f64")
-    for (mode in c("backward", "forward")) {
+    for (mode in c("reverse", "forward")) {
       out <- as_arrays(jit(jacobian(f, wrt = "x", mode = mode))(x, y))
       expect_equal(out$a$x, diag(c(2, 2)))
       expect_equal(out$b$x, matrix(0, 3L, 2L))
@@ -113,7 +113,7 @@ describe("jacobian", {
   it("gives every block the data type of the array of the value", {
     f <- function(x) nv_convert(x, "f64") * 2
     x <- nv_array(c(1, 2), dtype = "f32")
-    for (mode in c("backward", "forward")) {
+    for (mode in c("reverse", "forward")) {
       out <- jit(jacobian(f, mode = mode))(x)
       expect_equal(dtype(out$x), as_dtype("f64"))
       expect_equal(as_array(out$x), diag(c(2, 2)))
@@ -122,7 +122,7 @@ describe("jacobian", {
 
   it("gives arrays without elements an empty block", {
     f <- function(x) x^2L
-    for (mode in c("backward", "forward")) {
+    for (mode in c("reverse", "forward")) {
       out <- jit(jacobian(f, mode = mode))(nv_array(numeric(), shape = 0L, dtype = "f64"))
       expect_equal(shape(out$x), c(0L, 0L))
     }
