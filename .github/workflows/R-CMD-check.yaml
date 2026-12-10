@@ -73,9 +73,7 @@ jobs:
     steps:
       - name: Install protobuf
         if: ${{ startsWith(matrix.config.os, 'macos') }}
-        run: |
-          brew install protobuf@21
-          brew link protobuf@21 --force --overwrite
+        run: brew install protobuf
 
       - uses: actions/checkout@v7
 
