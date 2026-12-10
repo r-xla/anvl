@@ -1,3 +1,12 @@
+# trace_fn / refuses a function among the outputs, naming where it is
+
+    Code
+      trace_fn(function(x) list(a = x, b = list(c = sin)), list(x = nv_scalar(1)))
+    Condition
+      Error:
+      ! A traced function can only return arrays, but it returns a function at `b$c`.
+      i `pullback()` and `pushforward()` return functions that return functions: call those inside the function you pass to `jit()`, e.g. `jit(function(x, w) pullback(f)(x)(w))`.
+
 # GraphLiteral
 
     Code

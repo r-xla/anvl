@@ -197,51 +197,51 @@ describe("pullback", {
   ct <- nv_array(c(1, 0, -2), dtype = "f64")
 
   it("pulls a cotangent back to every argument", {
-    g <- jit(function(x, y, ct) pullback(function(x, y) x * y, x, y)(ct))
+    g <- jit(function(x, y, ct) pullback(function(x, y) x * y)(x, y)(ct))
     res <- g(x, y, ct)
     expect_equal(as.numeric(res$x), c(4, 0, -12))
     expect_equal(as.numeric(res$y), c(1, 0, -6))
   })
 
   it("matches the arguments to the formals of f as in a call", {
-    g <- jit(function(x, y, ct) pullback(function(x, y) x / y, y = y, x)(ct))
+    g <- jit(function(x, y, ct) pullback(function(x, y) x / y)(y = y, x)(ct))
     res <- g(x, y, ct)
     expect_named(res, c("x", "y"))
     expect_equal(as.numeric(res$x), c(1, 0, -2) / c(4, 5, 6))
   })
 
-  it("takes an argument of f named f by name", {
-    g <- jit(function(x, y, ct) pullback(function(f, y) f * y, f = x, y = y)(ct))
+  it("takes arguments of f named like its own", {
+    g <- jit(function(x, y, ct) pullback(function(f, wrt) f * wrt)(f = x, wrt = y)(ct))
     expect_equal(as.numeric(g(x, y, ct)$f), c(4, 0, -12))
   })
 
   it("names the cotangent of an argument f takes through its ... as it was passed", {
-    g <- jit(function(x, y, ct) pullback(function(x, ...) x * ..1, x, b = y)(ct))
+    g <- jit(function(x, y, ct) pullback(function(x, ...) x * ..1)(x, b = y)(ct))
     res <- g(x, y, ct)
     expect_named(res, c("x", "b"))
     expect_equal(as.numeric(res$b), c(1, 0, -6))
   })
 
   it("evaluates its arguments in the trace it is called in", {
-    g <- jit(function(x, ct) pullback(\(z) z * z, x * 2)(ct))
+    g <- jit(function(x, ct) pullback(\(z) z * z)(x * 2)(ct))
     expect_equal(as.numeric(g(x, ct)$z), c(4, 0, -24))
   })
 
   it("differentiates a base R function", {
-    g <- jit(function(x, ct) pullback(sin, x)(ct))
+    g <- jit(function(x, ct) pullback(sin)(x)(ct))
     expect_equal(as.numeric(g(x, ct)$x), cos(c(1, 2, 3)) * c(1, 0, -2))
   })
 
   it("agrees with gradient() for a scalar result", {
     f <- function(x, y) nv_sum(nv_exp(x) * y)
-    from_pullback <- jit(function(x, y) pullback(f, x, y)(nv_scalar(1, "f64")))(x, y)
+    from_pullback <- jit(function(x, y) pullback(f)(x, y)(nv_scalar(1, "f64")))(x, y)
     expect_equal(from_pullback, jit(gradient(f))(x, y))
   })
 
   it("takes NULL for a part of the value, and an R value at the data type of its array", {
     f <- function(x) list(total = nv_sum(x), parts = list(sq = x * x, cube = x * x * x))
     g <- jit(function(x) {
-      pull <- pullback(f, x)
+      pull <- pullback(f)(x)
       list(
         total = pull(list(total = 2, parts = NULL))$x,
         sq = pull(list(total = NULL, parts = list(sq = ct, cube = NULL)))$x,
@@ -256,13 +256,13 @@ describe("pullback", {
   })
 
   it("returns zeros for an argument no cotangent reaches", {
-    g <- jit(function(x, y) pullback(function(x, y) x * 2, x, y)(ct)$y)
+    g <- jit(function(x, y) pullback(function(x, y) x * 2)(x, y)(ct)$y)
     expect_equal(as.numeric(g(x, y)), c(0, 0, 0))
   })
 
   it("holds an argument that is not a float array fixed, and returns NULL for it", {
     f <- function(x, n, s, p) x * nv_convert(n, "f64") * s + p$w * nv_convert(p$k, "f64")
-    g <- jit(function(x, n, p) pullback(f, x, n, 2, p)(ct))
+    g <- jit(function(x, n, p) pullback(f)(x, n, 2, p)(ct))
     res <- g(x, nv_array(c(1L, 2L, 3L)), list(w = y, k = nv_array(c(1L, 1L, 2L))))
     expect_named(res, c("x", "n", "s", "p"))
     expect_equal(as.numeric(res$x), c(2, 0, -12))
@@ -273,8 +273,29 @@ describe("pullback", {
     expect_null(res$p$k)
   })
 
+  it("returns only the cotangents of the arguments in wrt", {
+    f <- function(x, y) x * y
+    by_name <- jit(function(x, y, ct) pullback(f, wrt = "y")(x, y)(ct))(x, y, ct)
+    expect_named(by_name, "y")
+    expect_equal(as.numeric(by_name$y), c(1, 0, -6))
+    by_position <- jit(function(x, y, ct) pullback(f, wrt = 1L)(x, y)(ct))(x, y, ct)
+    expect_named(by_position, "x")
+  })
+
+  it("refuses an argument in wrt that is not a float array", {
+    f <- function(x, n) x * nv_convert(n, "f64")
+    expect_error(
+      jit(function(x, n) pullback(f, wrt = "n")(x, n)(ct))(x, nv_array(c(1L, 2L, 3L))),
+      "Can only compute pullback with respect to float arrays"
+    )
+  })
+
+  it("refuses a wrt that names no argument of f, before it is called", {
+    expect_error(pullback(\(x) x, wrt = "y"), "must be a subset of the formal arguments")
+  })
+
   it("passes static arguments through", {
-    g <- jit(function(x, p, ct) pullback(function(x, p) x^p, x, p)(ct), static = "p")
+    g <- jit(function(x, p, ct) pullback(function(x, p) x^p)(x, p)(ct), static = "p")
     res <- g(x, 3L, ct)
     expect_equal(as.numeric(res$x), 3 * c(1, 2, 3)^2 * c(1, 0, -2))
     expect_null(res$p)
@@ -282,7 +303,7 @@ describe("pullback", {
 
   it("can be called more than once, e.g. for the rows of a Jacobian", {
     jacobian <- jit(function(x) {
-      pull <- pullback(\(x) nv_sin(x) * nv_sum(x), x)
+      pull <- pullback(\(x) nv_sin(x) * nv_sum(x))(x)
       eye <- nv_eye(3L, dtype = "f64")
       rows <- lapply(1:3, \(i) nv_reshape(pull(eye[i, ])$x, c(1L, 3L)))
       do.call(nv_concatenate, c(rows, list(axis = 1L)))
@@ -294,7 +315,7 @@ describe("pullback", {
 
   it("can be called in a function traced inside the one it was made in", {
     g <- jit(function(x, p) {
-      pull <- pullback(\(x) x * x, x)
+      pull <- pullback(\(x) x * x)(x)
       nv_if(p, \() pull(ct)$x, \() x)
     })
     expect_equal(as.numeric(g(x, nv_scalar(TRUE))), c(2, 0, -12))
@@ -302,18 +323,22 @@ describe("pullback", {
 
   it("can be differentiated", {
     # d/dx sum(ct * 3 x^2) = 6 x ct
-    f <- function(x) nv_sum(pullback(\(x) x * x * x, x)(ct)$x)
+    f <- function(x) nv_sum(pullback(\(x) x * x * x)(x)(ct)$x)
     expect_equal(as.numeric(jit(gradient(f))(x)$x), c(6, 0, -36))
   })
 
-  it("refuses to be called outside jit()", {
-    expect_error(pullback(\(x) x, x), "can only be called inside")
+  it("returns a function that refuses to be called outside jit()", {
+    expect_error(pullback(\(x) x)(x), "can only be called inside")
   })
 
-  it("refuses a pullback called outside the function pullback() was called in", {
+  it("returns a function that jit() refuses to compile, since it returns a function", {
+    expect_error(jit(pullback(\(x) x * x))(x), "can only return arrays")
+  })
+
+  it("refuses a pullback called outside the function it was made in", {
     stash <- NULL
     jit(function(x) {
-      stash <<- pullback(\(x) x * x, x)
+      stash <<- pullback(\(x) x * x)(x)
       x
     })(x)
     expect_error(jit(function(x) stash(x)$x)(x), "can only be called in the function")
@@ -322,19 +347,19 @@ describe("pullback", {
   it("refuses a cotangent for a result that is not a float", {
     f <- function(x) list(a = x, n = nv_convert(x, "i32"))
     expect_error(
-      jit(function(x) pullback(f, x)(list(a = x, n = 1L))$x)(x),
+      jit(function(x) pullback(f)(x)(list(a = x, n = 1L))$x)(x),
       "no cotangent at `n`"
     )
     f <- function(x) list(`a{b}` = nv_convert(x, "i32"))
     expect_error(
-      jit(function(x) pullback(f, x)(list(`a{b}` = 1L))$x)(x),
+      jit(function(x) pullback(f)(x)(list(`a{b}` = 1L))$x)(x),
       "no cotangent at `a{b}`",
       fixed = TRUE
     )
   })
 
   it("refuses a cotangent of another shape, data type or structure", {
-    pull <- function(f, ct) jit(function(x) pullback(f, x)(ct)$x)(x)
+    pull <- function(f, ct) jit(function(x) pullback(f)(x)(ct)$x)(x)
     expect_error(pull(\(x) x, nv_array(c(1, 2), dtype = "f64")), "data type and shape")
     expect_error(pull(\(x) x, nv_array(c(1, 2, 3), dtype = "f32")), "data type and shape")
     expect_error(pull(\(x) list(a = x), list(b = x)), "structured like")
@@ -345,7 +370,7 @@ describe("value_and_pullback", {
   it("returns the value of the function together with its pullback", {
     x <- nv_array(c(1, 2, 3), dtype = "f64")
     g <- jit(function(x) {
-      out <- value_and_pullback(function(x) list(sq = x * x, total = nv_sum(x)), x)
+      out <- value_and_pullback(function(x) list(sq = x * x, total = nv_sum(x)))(x)
       list(value = out$value, x = out$pullback(list(sq = NULL, total = nv_scalar(2, "f64")))$x)
     })
     res <- g(x)
@@ -353,10 +378,16 @@ describe("value_and_pullback", {
     expect_equal(as.numeric(res$x), c(2, 2, 2))
   })
 
+  it("returns only the cotangents of the arguments in wrt", {
+    x <- nv_array(c(1, 2, 3), dtype = "f64")
+    g <- jit(function(x, y) value_and_pullback(function(x, y) x * y, wrt = "x")(x, y)$pullback(x)$x)
+    expect_equal(as.numeric(g(x, x)), c(1, 4, 9))
+  })
+
   it("returns exactly the value and the pullback", {
     names_of <- NULL
     jit(function(x) {
-      names_of <<- names(value_and_pullback(function(x) x * x, x))
+      names_of <<- names(value_and_pullback(function(x) x * x)(x))
       x
     })(nv_scalar(1, dtype = "f64"))
     expect_identical(names_of, c("value", "pullback"))

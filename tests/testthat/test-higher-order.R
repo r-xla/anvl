@@ -7,11 +7,11 @@ stacked_jacobian <- function(f, x, mode) {
   y_shape <- shape(jit(f)(x_array))
   unit <- function(i, shape) nv_array(array(replace(numeric(prod(shape)), i, 1), shape), dtype = "f64")
   if (mode == "forward") {
-    push <- jit(function(x, v) pushforward(f, x)(v))
+    push <- jit(function(x, v) pushforward(f)(x)(v))
     columns <- vapply(seq_along(x), \(j) as.vector(as_array(push(x_array, unit(j, dim(x))))), numeric(prod(y_shape)))
     array(columns, c(y_shape, dim(x)))
   } else {
-    pull <- jit(function(x, w) pullback(f, x)(w)$x)
+    pull <- jit(function(x, w) pullback(f)(x)(w)$x)
     rows <- vapply(
       seq_len(prod(y_shape)),
       \(i) as.vector(as_array(pull(x_array, unit(i, y_shape)))),
