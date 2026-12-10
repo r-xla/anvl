@@ -106,3 +106,33 @@ pushforward_none <- function(inputs, outputs, tangents, params) {
 prim_which_max[["pushforward"]] <- pushforward_none
 prim_which_min[["pushforward"]] <- pushforward_none
 prim_bitcast_convert[["pushforward"]] <- pushforward_none
+
+# Pushforward rules of the bilinear primitives ---------------------------------
+#
+# A primitive tagged `"bilinear"` is linear in each of its two operands, the
+# other held fixed, so the tangent of its result is the sum, over the operands
+# with a tangent, of the primitive with that operand replaced by its tangent.
+
+# The pushforward rule of the bilinear primitive `prim`.
+pushforward_bilinear <- function(prim) {
+  prim_fn <- primitive_def(prim)$fn
+  function(inputs, outputs, tangents, params) {
+    if (!all(names(params) %in% formalArgs(prim_fn))) {
+      cli_abort(
+        "Internal error: the bilinear primitive {.fn {paste0('prim_', primitive_def(prim)$name)}} cannot be called with its parameters."
+      )
+    }
+    with_tangent <- which(!vapply(tangents, is.null, logical(1L)))
+    terms <- lapply(with_tangent, function(i) {
+      operands <- inputs
+      operands[[i]] <- tangents[[i]]
+      do.call(prim_fn, c(operands, params))
+    })
+    list(Reduce(prim_add, terms))
+  }
+}
+
+for (prim in primitives_tagged("bilinear")) {
+  prim[["pushforward"]] <- pushforward_bilinear(prim)
+}
+rm(prim)

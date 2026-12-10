@@ -1,8 +1,10 @@
 # A primitive tagged "elementwise" gets its pushforward rule from its pullback
-# rule (`pushforward_from_pullback()`), which the pullback tests cover, and one
-# tagged "linear" applies itself to the tangents (`pushforward_linear()`), so
-# only each derivation is checked here, on one primitive as an example. Every
-# other pushforward rule has an entry in `pushforward_cases`.
+# rule (`pushforward_from_pullback()`), which the pullback tests cover, one
+# tagged "linear" applies itself to the tangents (`pushforward_linear()`), and
+# one tagged "bilinear" applies itself to each tangent in place of its operand
+# (`pushforward_bilinear()`), so only each derivation is checked here, on one
+# primitive as an example. Every other pushforward rule has an entry in
+# `pushforward_cases`.
 # `check_pushforward_rule()` runs the same checks on each against references
 # that do not use the pushforward rules. torch has no forward mode to compare
 # with.
@@ -83,11 +85,12 @@ pushforward_cases <- list(
 
 # Whether the pushforward rule of `prim` is derived from its tags: from its
 # pullback rule (`pushforward_from_pullback()`), or as that of a linear
-# primitive (`pushforward_linear()`).
+# (`pushforward_linear()`) or a bilinear primitive (`pushforward_bilinear()`).
 derived_from_tags <- function(prim) {
   rule <- body(prim[["pushforward"]])
   identical(rule, body(pushforward_from_pullback(prim[["pullback"]]))) ||
-    identical(rule, body(pushforward_linear(prim)))
+    identical(rule, body(pushforward_linear(prim))) ||
+    identical(rule, body(pushforward_bilinear(prim)))
 }
 
 # `body(args)`, for `args` a named list, as a function with one formal per name.
@@ -275,6 +278,20 @@ describe("pushforward_linear", {
     check_pushforward_rule(
       "concatenate",
       pushforward_case(list(x = unif(-2, 2), y = unif(-2, 2)), params = list(axis = 1L))
+    )
+  })
+})
+
+describe("pushforward_bilinear", {
+  it("derives a pushforward rule that agrees with the pullback, e.g. for prim_dot_general", {
+    withr::local_seed(1L)
+    check_pushforward_rule(
+      "dot_general",
+      pushforward_case(
+        list(lhs = unif(-2, 2), rhs = unif(-2, 2)),
+        shapes = list(rhs = c(3L, 4L)),
+        params = list(contracting_axes = list(2L, 1L), batching_axes = list(integer(), integer()))
+      )
     )
   })
 })
