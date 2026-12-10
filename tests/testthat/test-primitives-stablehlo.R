@@ -1477,12 +1477,26 @@ describe("prim_poisson_series", {
   # uses the series.
   k <- c(0, 0, 1, 3, 5, 10, 40, 100, 150, 1000, 1, 4, 10, 30, 90, 900)
   lambda <- c(0.5, 7, 1, 2.5, 0.1, 9, 33, 100, 120, 900, 3, 20, 40, 60, 130, 1200)
-  # Runs the primitive with or without the CPU kernel. We make a fresh jit()
-  # each time, because the option is only read when a function is compiled.
+  # Runs the primitive with or without the CPU kernel. To go without it, we
+  # mock `use_cpu_kernel()` for the duration of the call. We make a fresh jit()
+  # each time, because the choice is made when a function is compiled, and the
+  # compile cache doesn't know about the mock.
   series <- function(k, lambda, kernel = TRUE) {
-    withr::local_options(anvl.cpu_kernels = kernel)
+    if (!kernel) {
+      local_mocked_bindings(use_cpu_kernel = function(x) FALSE)
+    }
     jit(\(k, lambda) prim_poisson_series(k, lambda))(k, lambda)
   }
+
+  it("calls the kernel on the CPU and lowers the R implementation elsewhere", {
+    g <- trace_fn(\(k, lambda) prim_poisson_series(k, lambda), list(nv_aval("f64", 3L), nv_aval("f64", integer())))
+    cpu <- repr(stablehlo(g, platform = "cpu")[[1L]])
+    expect_match(cpu, "@anvl_poisson_series", fixed = TRUE)
+    expect_no_match(cpu, "stablehlo.while", fixed = TRUE)
+    cuda <- repr(stablehlo(g, platform = "cuda")[[1L]])
+    expect_no_match(cuda, "anvl_poisson_series", fixed = TRUE)
+    expect_match(cuda, "stablehlo.while", fixed = TRUE)
+  })
 
   it("sums the upper series where lambda <= k and the lower one elsewhere", {
     for (dt in c("f32", "f64")) {

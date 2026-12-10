@@ -15,9 +15,10 @@ NULL
 # available being chosen by runtime dispatch. Multi-core parallelism uses XLA's own intra-op
 # thread pool.
 #
-# Each such computation is a primitive whose StableHLO rule emits the custom
-# call when the kernel applies (see `use_cpu_kernel()`), and otherwise lowers
-# an R implementation in place (`lower_inline()`), so it runs on any platform.
+# Each such computation is a primitive whose StableHLO rule lowers an R function
+# in place with `lower_inline()`. When the kernel applies (see
+# `use_cpu_kernel()`), that function calls the kernel with `nv_custom_call()`.
+# Otherwise it is an R implementation, so the primitive runs on any platform.
 
 # Registers anvl's kernels with pjrt, each under the custom-call target name
 # that its primitive's StableHLO rule emits. pjrt registers each handler with
@@ -33,34 +34,12 @@ register_cpu_kernels <- function(pkgname) {
 
 # Returns TRUE if a primitive with operand `x` should use a CPU kernel. This
 # requires that the primitive is being lowered for the CPU and that `x` has a
-# data type the kernels are compiled for (f32 or f64). Setting the option
-# `anvl.cpu_kernels = FALSE` disables the kernels, which is useful for comparing
-# them against the lowering used on other platforms.
-# The option is read when lowering, so it only affects functions compiled
-# after it is set.
+# data type the kernels are compiled for (f32 or f64). It depends on nothing
+# else, because a compiled function must not depend on global state that isn't
+# part of the compile cache key. The tests mock this function to compare a
+# kernel against the lowering used on other platforms.
 use_cpu_kernel <- function(x) {
-  identical(current_platform(), "cpu") &&
-    as.character(dtype(x)) %in% c("f32", "f64") &&
-    !isFALSE(getOption("anvl.cpu_kernels"))
-}
-
-# Emits a custom call to anvl's CPU kernel `target`, applied to the FuncValues
-# `operands`, with result types `output_types`. The kernels treat each buffer
-# as a flat array and index all of them alike, so every operand and the result
-# must share one layout. They are given row-major, XLA's default, so normally
-# no copies need to be inserted.
-cpu_custom_call <- function(target, operands, output_types) {
-  row_major <- function(x) rev(seq_along(shape(x)) - 1L)
-  rlang::exec(
-    hlo_custom_call,
-    !!!unname(operands),
-    call_target_name = target,
-    api_version = 4L,
-    has_side_effect = FALSE,
-    output_types = output_types,
-    operand_layouts = lapply(operands, \(x) row_major(x$value_type)),
-    result_layouts = lapply(output_types, row_major)
-  )
+  identical(current_platform(), "cpu") && as.character(dtype(x)) %in% c("f32", "f64")
 }
 
 # Lowers `fn`, an R function built from anvl operations, straight into the
