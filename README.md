@@ -51,10 +51,20 @@ There are three core ideas:
   compilation step, resulting programs can be faster compared to
   implementing them in [{torch}](https://torch.mlverse.org).
 - **Function transformation.** Programmatically derive new functions
-  from existing ones. Automatic differentiation returns the derivative
-  of a function as another R function – in reverse mode via
-  `pullback()`, in forward mode via `pushforward()` – and `vectorize()`
-  maps a function written for a single instance over a whole batch.
+  from existing ones:
+  - *Reverse-mode AD* via
+    [`pullback()`](https://r-xla.github.io/anvl/reference/pullback.html),
+    [`gradient()`](https://r-xla.github.io/anvl/reference/gradient.html)
+    and
+    [`jacobian(f, mode = "reverse")`](https://r-xla.github.io/anvl/reference/jacobian.html).
+  - *Forward-mode AD* via
+    [`pushforward()`](https://r-xla.github.io/anvl/reference/pushforward.html)
+    and
+    [`jacobian(f, mode = "forward")`](https://r-xla.github.io/anvl/reference/jacobian.html).
+  - *Higher-order AD* via
+    [`hessian()`](https://r-xla.github.io/anvl/reference/hessian.html).
+  - *Vectorized map* via
+    [`vectorize()`](https://r-xla.github.io/anvl/reference/vectorize.html).
 - **Hardware portability.** The same code runs on CPU or GPU.
 
 Moreover, the package is designed to be extensible. As the package is
@@ -123,7 +133,7 @@ d_jit(a, b, x)
 ```
 
 By default, floats use `f32` precision in {anvl} because of its speed
-advantage on GPUs. Changing this default to double-precision is possible
+advantage on GPUs. Changing this default to double precision is possible
 via the `anvl.default_dtypes` option:
 
 ``` r

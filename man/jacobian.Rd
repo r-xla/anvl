@@ -4,7 +4,7 @@
 \alias{jacobian}
 \title{Jacobians}
 \usage{
-jacobian(f, wrt = NULL, mode = "backward")
+jacobian(f, wrt = NULL, mode = "reverse")
 }
 \arguments{
 \item{f}{(\code{function})\cr
@@ -17,7 +17,7 @@ a data type. If \code{NULL} (the default), all arguments, which must all be
 float arrays in that case.}
 
 \item{mode}{(\code{character(1)})\cr
-\code{"backward"} (the default) or \code{"forward"}: how to compute the Jacobian,
+\code{"reverse"} (the default) or \code{"forward"}: how to compute the Jacobian,
 see Description.}
 }
 \value{
@@ -39,11 +39,11 @@ every element of its value with respect to every element of its arguments.
 \code{f} can return an array or a (nested) list of arrays. The returned function
 has the same signature as \code{f}.
 
-\code{mode} says how the Jacobian is computed. \code{"backward"} pulls back a unit
+\code{mode} says how the Jacobian is computed. \code{"reverse"} pulls back a unit
 cotangent for every element of the value (see \code{\link[=pullback]{pullback()}}), and
 \code{"forward"} pushes forward a unit tangent for every element of the
 arguments in \code{wrt} (see \code{\link[=pushforward]{pushforward()}}), all of them at once with
-\code{\link[=vectorize]{vectorize()}}. So \code{"backward"} is the cheaper one for a value with fewer
+\code{\link[=vectorize]{vectorize()}}. So \code{"reverse"} is the cheaper one for a value with fewer
 elements than the arguments, and \code{"forward"} for one with more.
 }
 \examples{

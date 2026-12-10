@@ -5,11 +5,11 @@
 #' `f` can return an array or a (nested) list of arrays. The returned function
 #' has the same signature as `f`.
 #'
-#' `mode` says how the Jacobian is computed. `"backward"` pulls back a unit
+#' `mode` says how the Jacobian is computed. `"reverse"` pulls back a unit
 #' cotangent for every element of the value (see [`pullback()`]), and
 #' `"forward"` pushes forward a unit tangent for every element of the
 #' arguments in `wrt` (see [`pushforward()`]), all of them at once with
-#' [`vectorize()`]. So `"backward"` is the cheaper one for a value with fewer
+#' [`vectorize()`]. So `"reverse"` is the cheaper one for a value with fewer
 #' elements than the arguments, and `"forward"` for one with more.
 #' @param f (`function`)\cr
 #'   Function to differentiate. It can return any (nested) list of arrays.
@@ -19,7 +19,7 @@
 #'   a data type. If `NULL` (the default), all arguments, which must all be
 #'   float arrays in that case.
 #' @param mode (`character(1)`)\cr
-#'   `"backward"` (the default) or `"forward"`: how to compute the Jacobian,
+#'   `"reverse"` (the default) or `"forward"`: how to compute the Jacobian,
 #'   see Description.
 #' @return (`function`)\cr
 #'   Has the same formals as `f` and must be called inside [`jit()`]. It
@@ -49,10 +49,10 @@
 #' # a value with several parts, each with its derivatives
 #' h <- function(x) list(square = x^2L, total = sum(x))
 #' jit(jacobian(h))(x)
-jacobian <- function(f, wrt = NULL, mode = "backward") {
+jacobian <- function(f, wrt = NULL, mode = "reverse") {
   assert_function(f)
   wrt <- resolve_transformation_args(f, wrt, "wrt")
-  assert_choice(mode, c("backward", "forward"))
+  assert_choice(mode, c("reverse", "forward"))
   jacobian_fn(f, wrt, mode, "jacobian")
 }
 
@@ -61,7 +61,7 @@ jacobian <- function(f, wrt = NULL, mode = "backward") {
 #' Return a new function that computes the Hessian of `f`, a function that
 #' returns a single float scalar: its second derivatives with respect to
 #' every two elements of its arguments. It is the [`jacobian()`] of the
-#' [`gradient()`] of `f`, forward-over-reverse: the gradient in backward mode,
+#' [`gradient()`] of `f`, forward-over-reverse: the gradient in reverse mode,
 #' and its Jacobian in forward mode, vectorized over a unit tangent for every
 #' element of the arguments. The returned function has the same signature as
 #' `f`.
@@ -106,11 +106,11 @@ jacobian_fn <- function(f, wrt, mode, fn) {
 trace_jacobian <- function(f, args, wrt, mode, fn) {
   prep <- prepare_gradient_args(args, wrt, derivative_name(fn))
   wrt_leaves <- prep$args_flat[prep$is_wrt_flat]
-  traced <- if (mode == "backward") trace_pullback(f, prep, fn)$flat else trace_pushforward(f, prep, fn)$flat
+  traced <- if (mode == "reverse") trace_pullback(f, prep, fn)$flat else trace_pushforward(f, prep, fn)$flat
   is_float <- vapply(traced$value, \(v) is_dtype_float(dtype(v)), logical(1L))
   # one list per float array of the value, with a block per array in `wrt`
-  blocks <- if (mode == "backward") {
-    jacobian_backward(traced$pullback, traced$value, is_float, wrt_leaves)
+  blocks <- if (mode == "reverse") {
+    jacobian_reverse(traced$pullback, traced$value, is_float, wrt_leaves)
   } else {
     jacobian_forward(traced$pushforward, is_float, wrt_leaves)
   }
@@ -128,7 +128,7 @@ trace_jacobian <- function(f, args, wrt, mode, fn) {
 # `trace_pullback()`) of a unit cotangent of every element of the float arrays
 # of the value `values` (those `is_float` selects), vectorized over them. One
 # list per float array of the value, with a block per array of `wrt_leaves`.
-jacobian_backward <- function(pull, values, is_float, wrt_leaves) {
+jacobian_reverse <- function(pull, values, is_float, wrt_leaves) {
   ys <- values[is_float]
   # nothing to map over
   if (!length(ys)) {
