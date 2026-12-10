@@ -60,7 +60,7 @@ rule_pullback(function(inputs, outputs, grads, params, required) {
 #> {
 #>     list(if (required[[1L]]) prim_negate(grads[[1L]]))
 #> }
-#> <environment: 0x5bbc4428eeb8>
+#> <environment: 0x5dc140fc9de0>
 #> 
 #> attr(,"class")
 #> [1] "anvl_rule_pullback"
