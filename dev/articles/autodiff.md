@@ -41,16 +41,23 @@ and
 compute them. Each takes a function and the arguments to evaluate it at,
 as a call of the function would, and returns the pushforward or the
 pullback there, as a function of the tangent or of the cotangent. For
-the elementwise square \\f(x) = x^2\\, the Jacobian is diagonal with
-entries \\2 x_i\\, so the pushforward and the pullback along the first
-unit vector both give \\(2 x_1, 0, 0)\\, its first column and its first
-row:
+the cumulative sums of the squares, \\f(x) = (x_1^2, \\ x_1^2 + x_2^2,
+\\ x_1^2 + x_2^2 + x_3^2)\\, the Jacobian is lower triangular:
+
+\\ J_f(x) = \begin{pmatrix} 2 x_1 & 0 & 0 \\ 2 x_1 & 2 x_2 & 0 \\ 2 x_1
+& 2 x_2 & 2 x_3 \end{pmatrix} \\
+
+At \\x = (1, 2, 3)\\, the pushforward along the first unit vector gives
+its first column, \\(2, 2, 2)\\, as \\x_1\\ enters every element of the
+result. The pullback along the first unit vector gives its first row,
+\\(2, 0, 0)\\, as the first element of the result depends on \\x_1\\
+alone:
 
 ``` r
 
 library(anvl)
 
-f <- function(x) x^2L
+f <- function(x) cumsum(x^2L)
 x <- nv_array(c(1, 2, 3))
 e1 <- nv_array(c(1, 0, 0))
 
@@ -58,8 +65,8 @@ f_pushforward <- jit(function(x, v) pushforward(f, x)(v))
 f_pushforward(x, e1)
 #> AnvlArray
 #>  2
-#>  0
-#>  0
+#>  2
+#>  2
 #> [ CPUf32{3} ]
 
 f_pullback <- jit(function(x, w) pullback(f, x)(w))
@@ -161,8 +168,8 @@ g_gradient <- jit(gradient(g))
 g_gradient(x)
 #> $x
 #> AnvlArray
-#>  0.6667
-#>  1.3333
+#>  2.0000
+#>  2.6667
 #>  2.0000
 #> [ CPUf32{3} ]
 ```
@@ -182,9 +189,9 @@ g_grad_x <- function(x) gradient(g)(x)$x
 hvp <- jit(function(x, v) pushforward(g_grad_x, x)(v))
 hvp(x, e1)
 #> AnvlArray
-#>  0.6667
-#>  0.0000
-#>  0.0000
+#>  2
+#>  0
+#>  0
 #> [ CPUf32{3} ]
 ```
 
