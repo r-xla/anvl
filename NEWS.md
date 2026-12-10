@@ -23,6 +23,9 @@
   tangent of the arguments to that of the result.
 * New `jacobian()` computes the Jacobian of a function, in reverse or forward
   mode (`mode`), and `hessian()` its Hessian, forward-over-reverse.
+* New `nv_head()` and `nv_tail()` keep the first or last elements of an
+  array along its leading axes, as `utils::head()` and `utils::tail()` do.
+  `head()` and `tail()` now work on anvl arrays too (#708).
 * New `nv_split_rng_states()` splits `n` random states off a random state.
 * New `shp()` creates a shape vector from its axis sizes: `shp(2, 3)`, or `shp()` for
   a scalar.

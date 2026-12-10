@@ -2055,6 +2055,121 @@ nv_rev <- function(x, axes = NULL) {
   prim_rev(x, axes = axes)
 }
 
+#' @title First or Last Elements
+#' @description
+#' `nv_head()` keeps the first `n` elements of an array along its first axis,
+#' and `nv_tail()` keeps the last `n`. With one value of `n` per axis, they
+#' shorten the other axes too. You can also use `head()` and `tail()`.
+#' @templateVar dtypes any data type
+#' @template param_unary_x
+#' @param n (`integer()`)\cr
+#'   How many elements to keep along each axis, as in [utils::head()]. The
+#'   first value applies to axis 1, the second to axis 2, and so on. Axes
+#'   without a value, and axes whose value is `NA`, are kept whole. A negative
+#'   value keeps all but that many elements, from the other end. A value larger
+#'   than the size of its axis keeps the whole axis. So `Inf` keeps the whole
+#'   axis too, and `-Inf` keeps none of it.
+#'
+#'   The values determine the shape of the result, so they must be known when
+#'   a function is compiled. Under [jit()], pass `n` as a static argument.
+#' @return ([`arrayish`])\cr
+#'   Has `x`'s data type and the same number of axes. An axis keeps its place
+#'   even when only one element remains on it, and it can be left with none.
+#'   A scalar has no axis to shorten, so it is returned unchanged.
+#' @seealso [nv_static_slice()], which both functions call, and [nv_subset()].
+#' @examplesIf pjrt::plugins_downloaded()
+#' x <- nv_array(1:10)
+#' nv_head(x, 3)
+#' nv_tail(x, 3)
+#'
+#' # a negative `n` drops elements from the other end
+#' nv_head(x, -8)
+#'
+#' # one value per axis, with `NA` keeping an axis whole
+#' m <- nv_matrix(1:12, nrow = 3)
+#' nv_head(m, 2)
+#' nv_tail(m, c(NA, 2))
+#'
+#' # under `jit()`, `n` is static
+#' f <- jit(function(x, n) nv_head(x, n), static = "n")
+#' f(x, n = 4)
+#' @export
+nv_head <- function(x, n = 6L) {
+  x <- as_anvl_array(x)
+  head_tail_slice(x, n, from_end = FALSE)
+}
+
+#' @rdname nv_head
+#' @export
+nv_tail <- function(x, n = 6L) {
+  x <- as_anvl_array(x)
+  head_tail_slice(x, n, from_end = TRUE)
+}
+
+#' Take the slice that `nv_head()` or `nv_tail()` keeps
+#'
+#' We work out how many elements to keep along each axis the way
+#' `utils::head.array()` does, and then take a single static slice. We do not
+#' go through `[` like base R does, because a plain integer vector is not a
+#' valid subset index in anvl, and a single index would drop its axis.
+#' @param from_end (`logical(1)`)\cr
+#'   Whether to keep the last elements of each axis rather than the first.
+#' @noRd
+head_tail_slice <- function(x, n, from_end) {
+  x_shape <- shape(x)
+  rank <- length(x_shape)
+  # We check for whole numbers ourselves rather than with `test_integerish()`.
+  # It rejects infinite values and values too large for an integer, and we
+  # accept both, as base R does.
+  valid <- is.numeric(n) &&
+    length(n) >= 1L &&
+    !all(is.na(n)) &&
+    all(n == trunc(n), na.rm = TRUE)
+  if (!valid) {
+    cli_abort(c(
+      "{.arg n} must contain at least one whole number, and otherwise {.val {NA}}.",
+      x = "Got {.obj_type_friendly {n}}."
+    ))
+  }
+  if (length(n) > max(rank, 1L)) {
+    cli_abort(c(
+      "{.arg n} must have at most one value per axis of {.arg x}.",
+      x = "Got {length(n)} values for an array with {rank} ax{?is/es}."
+    ))
+  }
+  if (rank == 0L) {
+    return(x)
+  }
+
+  # The value for each axis says how many of its elements to keep. We pad `n`
+  # with `NA` up to one value per axis, and an `NA` keeps the whole axis. A
+  # negative value keeps all but that many, so we add it to the size of the
+  # axis and stop at zero.
+  #
+  # We work in doubles and only convert the result to integer. That way `Inf`
+  # keeps the whole axis and `-Inf` keeps nothing, as in base R, and a value too
+  # large for an integer cannot overflow.
+  n <- as.double(n)[seq_len(rank)]
+  keep <- as.integer(ifelse(
+    is.na(n),
+    x_shape,
+    ifelse(n < 0, pmax(x_shape + n, 0), pmin(n, x_shape))
+  ))
+  if (all(keep == x_shape)) {
+    return(x)
+  }
+
+  # Both ends of the slice are inclusive. When nothing is kept, the end comes
+  # just before the start.
+  start <- if (from_end) x_shape - keep + 1L else rep(1L, rank)
+  prim_static_slice(
+    x,
+    start_indices = start,
+    end_indices = start + keep - 1L,
+    strides = rep(1L, rank)
+  )
+}
+
 #' @title Iota
 #' @description
 #' Creates an array with values increasing along the specified axis,

@@ -157,6 +157,7 @@ reference:
       - nv_select
       - nv_pad
       - nv_rev
+      - nv_head
       - nv_squeeze
       - nv_unsqueeze
       - nv_subset
