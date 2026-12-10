@@ -5,49 +5,51 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Pushforwards — pushforward"><meta name="description" content="Evaluate .f at the arguments ... and return its pushforward: the
-function that takes a tangent of the arguments – a direction to move them
-in – to the corresponding tangent of the result, by forward-mode automatic
-differentiation. That is the Jacobian of .f times the tangent, the
-Jacobian-vector product.
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Pushforwards — pushforward"><meta name="description" content="Return a new function that evaluates f at its arguments and returns its
+pushforward there: the function that takes a tangent of the arguments – a
+direction to move them in – to the corresponding tangent of the result, by
+forward-mode automatic differentiation. That is the Jacobian of f times
+the tangent, the Jacobian-vector product.
 For \(f: \mathbb{R}^n \to \mathbb{R}^m\), whose Jacobian
 \(J_f(x)\) at \(x\) is the \(m \times n\) matrix of
 the derivatives \(\partial f_i / \partial x_j\), the
 pushforward at \(x\) is the linear map
 $$v \mapsto J_f(x) \, v$$
 from a tangent \(v \in \mathbb{R}^n\) of the arguments to the
-tangent of the result. With the \(j\)-th unit vector as \(v\), it
-gives the \(j\)-th column of the Jacobian.
-pushforward() returns only the pushforward.
-value_and_pushforward() returns both the result of .f and its
-pushforward.
+tangent of the result: so pushforward(f)(x)(v) computes
+\(J_f(x) \, v\). With the \(j\)-th unit vector as
+\(v\), it gives the \(j\)-th column of the Jacobian.
+pushforward() returns a function that returns only the pushforward.
+value_and_pushforward() returns a function that returns both the result
+of f and its pushforward.
 
 
-.f runs once, when pushforward() is called. The pushforward can be
-called more than once, e.g. with every unit vector to build a Jacobian
-column by column. jacobian() pushes forward all of them at once, with
-vectorize()."><meta property="og:description" content="Evaluate .f at the arguments ... and return its pushforward: the
-function that takes a tangent of the arguments – a direction to move them
-in – to the corresponding tangent of the result, by forward-mode automatic
-differentiation. That is the Jacobian of .f times the tangent, the
-Jacobian-vector product.
+f runs once per call of the function pushforward() returns. The
+pushforward can be called more than once, e.g. with every unit vector to
+build a Jacobian column by column. jacobian() pushes forward all of them
+at once, with vectorize()."><meta property="og:description" content="Return a new function that evaluates f at its arguments and returns its
+pushforward there: the function that takes a tangent of the arguments – a
+direction to move them in – to the corresponding tangent of the result, by
+forward-mode automatic differentiation. That is the Jacobian of f times
+the tangent, the Jacobian-vector product.
 For \(f: \mathbb{R}^n \to \mathbb{R}^m\), whose Jacobian
 \(J_f(x)\) at \(x\) is the \(m \times n\) matrix of
 the derivatives \(\partial f_i / \partial x_j\), the
 pushforward at \(x\) is the linear map
 $$v \mapsto J_f(x) \, v$$
 from a tangent \(v \in \mathbb{R}^n\) of the arguments to the
-tangent of the result. With the \(j\)-th unit vector as \(v\), it
-gives the \(j\)-th column of the Jacobian.
-pushforward() returns only the pushforward.
-value_and_pushforward() returns both the result of .f and its
-pushforward.
+tangent of the result: so pushforward(f)(x)(v) computes
+\(J_f(x) \, v\). With the \(j\)-th unit vector as
+\(v\), it gives the \(j\)-th column of the Jacobian.
+pushforward() returns a function that returns only the pushforward.
+value_and_pushforward() returns a function that returns both the result
+of f and its pushforward.
 
 
-.f runs once, when pushforward() is called. The pushforward can be
-called more than once, e.g. with every unit vector to build a Jacobian
-column by column. jacobian() pushes forward all of them at once, with
-vectorize()."><meta property="og:image" content="https://r-xla.github.io/anvl/logo.svg"><meta name="robots" content="noindex"></head><body>
+f runs once per call of the function pushforward() returns. The
+pushforward can be called more than once, e.g. with every unit vector to
+build a Jacobian column by column. jacobian() pushes forward all of them
+at once, with vectorize()."><meta property="og:image" content="https://r-xla.github.io/anvl/logo.svg"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -124,69 +126,75 @@ vectorize()."><meta property="og:image" content="https://r-xla.github.io/anvl/lo
     </div>
 
     <div class="ref-description section level2">
-    <p>Evaluate <code>.f</code> at the arguments <code>...</code> and return its pushforward: the
-function that takes a tangent of the arguments – a direction to move them
-in – to the corresponding tangent of the result, by forward-mode automatic
-differentiation. That is the Jacobian of <code>.f</code> times the tangent, the
-Jacobian-vector product.</p>
+    <p>Return a new function that evaluates <code>f</code> at its arguments and returns its
+pushforward there: the function that takes a tangent of the arguments – a
+direction to move them in – to the corresponding tangent of the result, by
+forward-mode automatic differentiation. That is the Jacobian of <code>f</code> times
+the tangent, the Jacobian-vector product.</p>
 <p>For \(f: \mathbb{R}^n \to \mathbb{R}^m\), whose Jacobian
 \(J_f(x)\) at \(x\) is the \(m \times n\) matrix of
 the derivatives \(\partial f_i / \partial x_j\), the
 pushforward at \(x\) is the linear map
 $$v \mapsto J_f(x) \, v$$
 from a tangent \(v \in \mathbb{R}^n\) of the arguments to the
-tangent of the result. With the \(j\)-th unit vector as \(v\), it
-gives the \(j\)-th column of the Jacobian.</p><ul><li><p><code>pushforward()</code> returns only the pushforward.</p></li>
-<li><p><code>value_and_pushforward()</code> returns both the result of <code>.f</code> and its
-pushforward.</p></li>
-</ul><p><code>.f</code> runs once, when <code>pushforward()</code> is called. The pushforward can be
-called more than once, e.g. with every unit vector to build a Jacobian
-column by column. <code><a href="jacobian.html">jacobian()</a></code> pushes forward all of them at once, with
-<code><a href="vectorize.html">vectorize()</a></code>.</p>
+tangent of the result: so <code>pushforward(f)(x)(v)</code> computes
+\(J_f(x) \, v\). With the \(j\)-th unit vector as
+\(v\), it gives the \(j\)-th column of the Jacobian.</p><ul><li><p><code>pushforward()</code> returns a function that returns only the pushforward.</p></li>
+<li><p><code>value_and_pushforward()</code> returns a function that returns both the result
+of <code>f</code> and its pushforward.</p></li>
+</ul><p><code>f</code> runs once per call of the function <code>pushforward()</code> returns. The
+pushforward can be called more than once, e.g. with every unit vector to
+build a Jacobian column by column. <code><a href="jacobian.html">jacobian()</a></code> pushes forward all of them
+at once, with <code><a href="vectorize.html">vectorize()</a></code>.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pushforward</span><span class="op">(</span><span class="va">.f</span>, <span class="va">...</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pushforward</span><span class="op">(</span><span class="va">f</span>, wrt <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">value_and_pushforward</span><span class="op">(</span><span class="va">.f</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">value_and_pushforward</span><span class="op">(</span><span class="va">f</span>, wrt <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg--f">.f<a class="anchor" aria-label="anchor" href="#arg--f"></a></dt>
+<dl><dt id="arg-f">f<a class="anchor" aria-label="anchor" href="#arg-f"></a></dt>
 <dd><p>(<code>function</code>)<br>
 Function to differentiate. It can return any (nested) list of arrays.</p></dd>
 
 
-<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>(any)<br>
-The arguments to evaluate <code>.f</code> at, matched to its formals as in a call of
-<code>.f</code>.</p></dd>
+<dt id="arg-wrt">wrt<a class="anchor" aria-label="anchor" href="#arg-wrt"></a></dt>
+<dd><p>(<code>character</code> | <code>integer</code> | <code>NULL</code>)<br>
+Names or positions of the arguments to take the tangents of, as in
+<code><a href="gradient.html">gradient()</a></code>: at call time, each of them must be a float array with a
+data type, or a list of such. The others are held fixed. If <code>NULL</code> (the
+default), the pushforward takes a tangent for every argument.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>For <code>pushforward()</code>, the pushforward (<code>function</code>); for
-<code>value_and_pushforward()</code>, <code>list(value = , pushforward = )</code>: the return
-value of <code>.f</code>, and its pushforward.</p>
-<p>The pushforward takes the tangents of the arguments as <code>.f</code> takes the
-arguments, matched to its formals as in a call of <code>.f</code>. Each is
-structured like its argument, with an array of the same shape and data
-type for each float array of it; an R value takes the data type of its
-array. An argument passed through <code>...</code> without a name gets its tangent
-at the same position. An argument without a tangent is held fixed, and
-<code>NULL</code> in place of an array – or of a whole part of an argument – stands
-for zeros. An array that is not a float, and an R value without a data
-type such as <code>2</code>, has no tangent: pass <code>NULL</code> in its place.</p>
-<p>The pushforward returns the tangent of the value of <code>.f</code>, structured like
+    <p>(<code>function</code>)<br>
+Has the same formals as <code>f</code> and must be called inside <code><a href="jit.html">jit()</a></code>: it
+evaluates <code>f</code> at its arguments. For <code>pushforward()</code>, it returns the
+pushforward (<code>function</code>); for <code>value_and_pushforward()</code>,
+<code>list(value = , pushforward = )</code>: the return value of <code>f</code>, and its
+pushforward.</p>
+<p>The pushforward takes the tangents of the arguments in <code>wrt</code> (all of them
+for <code>wrt = NULL</code>) as <code>f</code> takes the arguments, matched by name, or else by
+position among them. Each is structured like its argument, with an array
+of the same shape and data type for each float array of it; an R value
+takes the data type of its array. An argument passed through <code>...</code>
+without a name gets its tangent at the same position. An argument without
+a tangent is held fixed, and <code>NULL</code> in place of an array – or of a whole
+part of an argument – stands for zeros. An array that is not a float,
+and an R value without a data type such as <code>2</code>, has no tangent: pass
+<code>NULL</code> in its place.</p>
+<p>The pushforward returns the tangent of the value of <code>f</code>, structured like
 it. An array of the value that is not a float has no tangent, and gets
 <code>NULL</code> in its place.</p>
-<p>Like <code><a href="gradient.html">gradient()</a></code>, <code>pushforward()</code> must be called inside <code><a href="jit.html">jit()</a></code>. The
-pushforward must be called in the same function, or in a function traced
-inside it, such as a branch of <code><a href="nv_if.html">nv_if()</a></code>.</p>
+<p>The pushforward must be called in the function it was made in, or in a
+function traced inside it, such as a branch of <code><a href="nv_if.html">nv_if()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -200,7 +208,7 @@ inside it, such as a branch of <code><a href="nv_if.html">nv_if()</a></code>.</p
 <span class="r-in"><span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span>, dtype <span class="op">=</span> <span class="st">"f64"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">v</span> <span class="op">&lt;-</span> <span class="fu"><a href="AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, dtype <span class="op">=</span> <span class="st">"f64"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># the derivative in the direction `v` of `x`: cos(x) * y * v</span></span></span>
-<span class="r-in"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="va">v</span><span class="op">)</span> <span class="fu">pushforward</span><span class="op">(</span><span class="va">f</span>, <span class="va">x</span>, <span class="va">y</span><span class="op">)</span><span class="op">(</span><span class="va">v</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="va">v</span><span class="op">)</span> <span class="fu">pushforward</span><span class="op">(</span><span class="va">f</span>, wrt <span class="op">=</span> <span class="st">"x"</span><span class="op">)</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span><span class="op">)</span><span class="op">(</span><span class="va">v</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">g</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="va">v</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> AnvlArray</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  2.0000</span>
@@ -209,7 +217,7 @@ inside it, such as a branch of <code><a href="nv_if.html">nv_if()</a></code>.</p
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># along both arguments, together with the value of `f`</span></span></span>
 <span class="r-in"><span><span class="va">h</span> <span class="op">&lt;-</span> <span class="fu"><a href="jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="va">v</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu">value_and_pushforward</span><span class="op">(</span><span class="va">f</span>, <span class="va">x</span>, <span class="va">y</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu">value_and_pushforward</span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>value <span class="op">=</span> <span class="va">out</span><span class="op">$</span><span class="va">value</span>, tangent <span class="op">=</span> <span class="va">out</span><span class="op">$</span><span class="fu">pushforward</span><span class="op">(</span><span class="va">v</span>, <span class="va">v</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">h</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="va">v</span><span class="op">)</span></span></span>
@@ -229,7 +237,7 @@ inside it, such as a branch of <code><a href="nv_if.html">nv_if()</a></code>.</p
 <span class="r-in"><span><span class="co"># the product of the Hessian of a function with a vector: the pushforward</span></span></span>
 <span class="r-in"><span><span class="co"># of its gradient</span></span></span>
 <span class="r-in"><span><span class="va">grad</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="gradient.html">gradient</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">x</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">$</span><span class="va">x</span></span></span>
-<span class="r-in"><span><span class="va">hvp</span> <span class="op">&lt;-</span> <span class="fu"><a href="jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">v</span><span class="op">)</span> <span class="fu">pushforward</span><span class="op">(</span><span class="va">grad</span>, <span class="va">x</span><span class="op">)</span><span class="op">(</span><span class="va">v</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">hvp</span> <span class="op">&lt;-</span> <span class="fu"><a href="jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">v</span><span class="op">)</span> <span class="fu">pushforward</span><span class="op">(</span><span class="va">grad</span><span class="op">)</span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">(</span><span class="va">v</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">hvp</span><span class="op">(</span><span class="va">x</span>, <span class="va">v</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> AnvlArray</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  2.0000</span>

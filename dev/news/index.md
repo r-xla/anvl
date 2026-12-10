@@ -35,8 +35,8 @@
   [`pushforward()`](https://r-xla.github.io/anvl/dev/reference/pushforward.md)
   and
   [`value_and_pushforward()`](https://r-xla.github.io/anvl/dev/reference/pushforward.md)
-  differentiate in forward mode: they return the pushforward of a
-  function, which takes a tangent of the arguments to that of the
+  differentiate in forward mode: `pushforward(f)(x)` is the pushforward
+  of `f` at `x`, which takes a tangent of the arguments to that of the
   result.
 - New
   [`jacobian()`](https://r-xla.github.io/anvl/dev/reference/jacobian.md)
@@ -61,10 +61,13 @@
   [`nv_optimization_barrier()`](https://r-xla.github.io/anvl/dev/reference/nv_optimization_barrier.md)
   which allow to prevent optimizations from moving computations across
   it.
-- Added two new transformations
+- New
   [`pullback()`](https://r-xla.github.io/anvl/dev/reference/pullback.md)
   and
-  [`value_and_pullback()`](https://r-xla.github.io/anvl/dev/reference/pullback.md).
+  [`value_and_pullback()`](https://r-xla.github.io/anvl/dev/reference/pullback.md)
+  differentiate in reverse mode: `pullback(f)(x)` is the pullback of `f`
+  at `x`, which takes a cotangent of the result to those of the
+  arguments.
 - Elementwise primitives such as
   [`prim_add()`](https://r-xla.github.io/anvl/dev/reference/prim_add.md)
   now broadcast scalars.

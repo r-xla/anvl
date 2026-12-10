@@ -38,11 +38,14 @@ The pushforward and the pullback of \\f\\ at \\x\\ are the linear maps
 [`pushforward()`](https://r-xla.github.io/anvl/dev/reference/pushforward.md)
 and
 [`pullback()`](https://r-xla.github.io/anvl/dev/reference/pullback.md)
-compute them. Each takes a function and the arguments to evaluate it at,
-as a call of the function would, and returns the pushforward or the
-pullback there, as a function of the tangent or of the cotangent. For
-the cumulative sums of the squares, \\f(x) = (x_1^2, \\ x_1^2 + x_2^2,
-\\ x_1^2 + x_2^2 + x_3^2)\\, the Jacobian is lower triangular:
+compute them, in three steps that follow the maps \\f \mapsto (x \mapsto
+(v \mapsto J_f(x) \\ v))\\ and \\f \mapsto (x \mapsto (w \mapsto
+J_f(x)^\top w))\\. Each takes a function, `pushforward(f)`, and returns
+a function with the same arguments. Called at a point,
+`pushforward(f)(x)`, it returns the pushforward or the pullback there,
+which is applied to a tangent or a cotangent: `pushforward(f)(x)(v)`.
+For the cumulative sums of the squares, \\f(x) = (x_1^2, \\ x_1^2 +
+x_2^2, \\ x_1^2 + x_2^2 + x_3^2)\\, the Jacobian is lower triangular:
 
 \\ J_f(x) = \begin{pmatrix} 2 x_1 & 0 & 0 \\ 2 x_1 & 2 x_2 & 0 \\ 2 x_1
 & 2 x_2 & 2 x_3 \end{pmatrix} \\
@@ -61,7 +64,7 @@ f <- function(x) cumsum(x^2L)
 x <- nv_array(c(1, 2, 3))
 e1 <- nv_array(c(1, 0, 0))
 
-f_pushforward <- jit(function(x, v) pushforward(f, x)(v))
+f_pushforward <- jit(function(x, v) pushforward(f)(x)(v))
 f_pushforward(x, e1)
 #> AnvlArray
 #>  2
@@ -69,7 +72,7 @@ f_pushforward(x, e1)
 #>  2
 #> [ CPUf32{3} ]
 
-f_pullback <- jit(function(x, w) pullback(f, x)(w))
+f_pullback <- jit(function(x, w) pullback(f)(x)(w))
 f_pullback(x, e1)
 #> $x
 #> AnvlArray
@@ -89,7 +92,7 @@ arrays:
 ``` r
 
 stats <- function(x) list(total = sum(x), squares = x^2L)
-stats_pullback <- jit(function(x) pullback(stats, x)(list(total = 1, squares = NULL)))
+stats_pullback <- jit(function(x) pullback(stats)(x)(list(total = 1, squares = NULL)))
 stats_pullback(x)
 #> $x
 #> AnvlArray
@@ -202,11 +205,21 @@ g_gradient(x)
 #> [ CPUf32{3} ]
 ```
 
-The `wrt` argument of
+It is the pullback applied to `1`: `gradient(g)(x)` is
+`pullback(g)(x)(1)`. The `wrt` argument of
 [`gradient()`](https://r-xla.github.io/anvl/dev/reference/gradient.md)
-selects the arguments to differentiate, and
+selects the arguments to differentiate, as it does for
+[`pullback()`](https://r-xla.github.io/anvl/dev/reference/pullback.md),
+[`pushforward()`](https://r-xla.github.io/anvl/dev/reference/pushforward.md)
+and
+[`jacobian()`](https://r-xla.github.io/anvl/dev/reference/jacobian.md),
+and
 [`value_and_gradient()`](https://r-xla.github.io/anvl/dev/reference/gradient.md)
-returns the value of the function as well.
+returns the value of the function as well, as
+[`value_and_pullback()`](https://r-xla.github.io/anvl/dev/reference/pullback.md)
+and
+[`value_and_pushforward()`](https://r-xla.github.io/anvl/dev/reference/pushforward.md)
+do.
 
 The two modes also combine: the pushforward of the gradient along \\v\\
 is the product of the Hessian with \\v\\:
@@ -214,7 +227,7 @@ is the product of the Hessian with \\v\\:
 ``` r
 
 g_grad_x <- function(x) gradient(g)(x)$x
-hvp <- jit(function(x, v) pushforward(g_grad_x, x)(v))
+hvp <- jit(function(x, v) pushforward(g_grad_x)(x)(v))
 hvp(x, e1)
 #> AnvlArray
 #>  2

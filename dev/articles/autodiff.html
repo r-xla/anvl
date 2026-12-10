@@ -164,13 +164,16 @@ vector as <span class="math inline">\(w\)</span>, it gives the <span class="math
 of the <span class="math inline">\(i\)</span>-th element of the result
 with respect to all elements of the arguments.</li>
 </ul>
-<p><code><a href="../reference/pushforward.html">pushforward()</a></code> and <code><a href="../reference/pullback.html">pullback()</a></code> compute them.
-Each takes a function and the arguments to evaluate it at, as a call of
-the function would, and returns the pushforward or the pullback there,
-as a function of the tangent or of the cotangent. For the cumulative
-sums of the squares, <span class="math inline">\(f(x) = (x_1^2, \; x_1^2
-+ x_2^2, \; x_1^2 + x_2^2 + x_3^2)\)</span>, the Jacobian is lower
-triangular:</p>
+<p><code><a href="../reference/pushforward.html">pushforward()</a></code> and <code><a href="../reference/pullback.html">pullback()</a></code> compute them,
+in three steps that follow the maps <span class="math inline">\(f
+\mapsto (x \mapsto (v \mapsto J_f(x) \, v))\)</span> and <span class="math inline">\(f \mapsto (x \mapsto (w \mapsto J_f(x)^\top
+w))\)</span>. Each takes a function, <code>pushforward(f)</code>, and
+returns a function with the same arguments. Called at a point,
+<code>pushforward(f)(x)</code>, it returns the pushforward or the
+pullback there, which is applied to a tangent or a cotangent:
+<code>pushforward(f)(x)(v)</code>. For the cumulative sums of the
+squares, <span class="math inline">\(f(x) = (x_1^2, \; x_1^2 + x_2^2, \;
+x_1^2 + x_2^2 + x_3^2)\)</span>, the Jacobian is lower triangular:</p>
 <p><span class="math display">\[
 J_f(x) = \begin{pmatrix}
   2 x_1 &amp; 0 &amp; 0 \\
@@ -189,7 +192,7 @@ result depends on <span class="math inline">\(x_1\)</span> alone:</p>
 <span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">e1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">f_pushforward</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">v</span><span class="op">)</span> <span class="fu"><a href="../reference/pushforward.html">pushforward</a></span><span class="op">(</span><span class="va">f</span>, <span class="va">x</span><span class="op">)</span><span class="op">(</span><span class="va">v</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">f_pushforward</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">v</span><span class="op">)</span> <span class="fu"><a href="../reference/pushforward.html">pushforward</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">(</span><span class="va">v</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">f_pushforward</span><span class="op">(</span><span class="va">x</span>, <span class="va">e1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; AnvlArray</span></span>
 <span><span class="co">#&gt;  2</span></span>
@@ -197,7 +200,7 @@ result depends on <span class="math inline">\(x_1\)</span> alone:</p>
 <span><span class="co">#&gt;  2</span></span>
 <span><span class="co">#&gt; [ CPUf32{3} ]</span></span>
 <span></span>
-<span><span class="va">f_pullback</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">w</span><span class="op">)</span> <span class="fu"><a href="../reference/pullback.html">pullback</a></span><span class="op">(</span><span class="va">f</span>, <span class="va">x</span><span class="op">)</span><span class="op">(</span><span class="va">w</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">f_pullback</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">w</span><span class="op">)</span> <span class="fu"><a href="../reference/pullback.html">pullback</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">(</span><span class="va">w</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">f_pullback</span><span class="op">(</span><span class="va">x</span>, <span class="va">e1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $x</span></span>
 <span><span class="co">#&gt; AnvlArray</span></span>
@@ -213,7 +216,7 @@ returns a named list with one derivative per argument. In a cotangent,
 whole sublist of arrays:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">stats</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>total <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, squares <span class="op">=</span> <span class="va">x</span><span class="op">^</span><span class="fl">2L</span><span class="op">)</span></span>
-<span><span class="va">stats_pullback</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="../reference/pullback.html">pullback</a></span><span class="op">(</span><span class="va">stats</span>, <span class="va">x</span><span class="op">)</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>total <span class="op">=</span> <span class="fl">1</span>, squares <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">stats_pullback</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="../reference/pullback.html">pullback</a></span><span class="op">(</span><span class="va">stats</span><span class="op">)</span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>total <span class="op">=</span> <span class="fl">1</span>, squares <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">stats_pullback</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $x</span></span>
 <span><span class="co">#&gt; AnvlArray</span></span>
@@ -307,15 +310,20 @@ the same arguments, which returns their gradients:</p>
 <span><span class="co">#&gt;  2.6667</span></span>
 <span><span class="co">#&gt;  2.0000</span></span>
 <span><span class="co">#&gt; [ CPUf32{3} ]</span></span></code></pre></div>
-<p>The <code>wrt</code> argument of <code><a href="../reference/gradient.html">gradient()</a></code> selects the
-arguments to differentiate, and <code><a href="../reference/gradient.html">value_and_gradient()</a></code>
-returns the value of the function as well.</p>
+<p>It is the pullback applied to <code>1</code>:
+<code>gradient(g)(x)</code> is <code>pullback(g)(x)(1)</code>. The
+<code>wrt</code> argument of <code><a href="../reference/gradient.html">gradient()</a></code> selects the
+arguments to differentiate, as it does for <code><a href="../reference/pullback.html">pullback()</a></code>,
+<code><a href="../reference/pushforward.html">pushforward()</a></code> and <code><a href="../reference/jacobian.html">jacobian()</a></code>, and
+<code><a href="../reference/gradient.html">value_and_gradient()</a></code> returns the value of the function as
+well, as <code><a href="../reference/pullback.html">value_and_pullback()</a></code> and
+<code><a href="../reference/pushforward.html">value_and_pushforward()</a></code> do.</p>
 <p>The two modes also combine: the pushforward of the gradient along
 <span class="math inline">\(v\)</span> is the product of the Hessian
 with <span class="math inline">\(v\)</span>:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">g_grad_x</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="../reference/gradient.html">gradient</a></span><span class="op">(</span><span class="va">g</span><span class="op">)</span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">$</span><span class="va">x</span></span>
-<span><span class="va">hvp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">v</span><span class="op">)</span> <span class="fu"><a href="../reference/pushforward.html">pushforward</a></span><span class="op">(</span><span class="va">g_grad_x</span>, <span class="va">x</span><span class="op">)</span><span class="op">(</span><span class="va">v</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">hvp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">v</span><span class="op">)</span> <span class="fu"><a href="../reference/pushforward.html">pushforward</a></span><span class="op">(</span><span class="va">g_grad_x</span><span class="op">)</span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">(</span><span class="va">v</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">hvp</span><span class="op">(</span><span class="va">x</span>, <span class="va">e1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; AnvlArray</span></span>
 <span><span class="co">#&gt;  2</span></span>

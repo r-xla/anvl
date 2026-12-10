@@ -5,45 +5,55 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Pullbacks — pullback"><meta name="description" content="Evaluate .f at the arguments ... and return its pullback: the function
-that takes a cotangent of the result and returns the corresponding cotangent
-back to the arguments, by reverse-mode automatic differentiation. That is
-the cotangent times the Jacobian of .f, the vector-Jacobian product.
+</script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Pullbacks — pullback"><meta name="description" content="Return a new function that evaluates f at its arguments and returns its
+pullback there: the function that takes a cotangent of the result and
+returns the corresponding cotangents of the arguments, by reverse-mode
+automatic differentiation. That is the cotangent times the Jacobian of f,
+the vector-Jacobian product.
 For \(f: \mathbb{R}^n \to \mathbb{R}^m\), whose Jacobian
 \(J_f(x)\) at \(x\) is the \(m \times n\) matrix of
 the derivatives \(\partial f_i / \partial x_j\), the
 pullback at \(x\) is the linear map
 $$w \mapsto J_f(x)^\top w$$
 from a cotangent \(w \in \mathbb{R}^m\) of the result to the
-gradient of the weighted sum \(\sum_i w_i f_i(x)\). With
-the \(i\)-th unit vector as \(w\), it gives the \(i\)-th row
-of the Jacobian.
-pullback() returns only the pullback.
-value_and_pullback() returns both the result of .f and its pullback.
+gradient of the weighted sum \(\sum_i w_i f_i(x)\): so
+pullback(f)(x)(w) computes \(J_f(x)^\top w\). With the
+\(i\)-th unit vector as \(w\), it gives the \(i\)-th row of
+the Jacobian. gradient() is the pullback of a function with a scalar
+result applied to 1: gradient(f)(x) is pullback(f)(x)(1).
+pullback() returns a function that returns only the pullback.
+value_and_pullback() returns a function that returns both the result of
+f and its pullback.
 
 
-.f runs once, when pullback() is called. The pullback can be called more
-than once, e.g. with every unit vector to build a Jacobian row by row.
-jacobian() pulls back all of them at once, with vectorize()."><meta property="og:description" content="Evaluate .f at the arguments ... and return its pullback: the function
-that takes a cotangent of the result and returns the corresponding cotangent
-back to the arguments, by reverse-mode automatic differentiation. That is
-the cotangent times the Jacobian of .f, the vector-Jacobian product.
+f runs once per call of the function pullback() returns. The pullback
+can be called more than once, e.g. with every unit vector to build a
+Jacobian row by row. jacobian() pulls back all of them at once, with
+vectorize()."><meta property="og:description" content="Return a new function that evaluates f at its arguments and returns its
+pullback there: the function that takes a cotangent of the result and
+returns the corresponding cotangents of the arguments, by reverse-mode
+automatic differentiation. That is the cotangent times the Jacobian of f,
+the vector-Jacobian product.
 For \(f: \mathbb{R}^n \to \mathbb{R}^m\), whose Jacobian
 \(J_f(x)\) at \(x\) is the \(m \times n\) matrix of
 the derivatives \(\partial f_i / \partial x_j\), the
 pullback at \(x\) is the linear map
 $$w \mapsto J_f(x)^\top w$$
 from a cotangent \(w \in \mathbb{R}^m\) of the result to the
-gradient of the weighted sum \(\sum_i w_i f_i(x)\). With
-the \(i\)-th unit vector as \(w\), it gives the \(i\)-th row
-of the Jacobian.
-pullback() returns only the pullback.
-value_and_pullback() returns both the result of .f and its pullback.
+gradient of the weighted sum \(\sum_i w_i f_i(x)\): so
+pullback(f)(x)(w) computes \(J_f(x)^\top w\). With the
+\(i\)-th unit vector as \(w\), it gives the \(i\)-th row of
+the Jacobian. gradient() is the pullback of a function with a scalar
+result applied to 1: gradient(f)(x) is pullback(f)(x)(1).
+pullback() returns a function that returns only the pullback.
+value_and_pullback() returns a function that returns both the result of
+f and its pullback.
 
 
-.f runs once, when pullback() is called. The pullback can be called more
-than once, e.g. with every unit vector to build a Jacobian row by row.
-jacobian() pulls back all of them at once, with vectorize()."><meta property="og:image" content="https://r-xla.github.io/anvl/logo.svg"><meta name="robots" content="noindex"></head><body>
+f runs once per call of the function pullback() returns. The pullback
+can be called more than once, e.g. with every unit vector to build a
+Jacobian row by row. jacobian() pulls back all of them at once, with
+vectorize()."><meta property="og:image" content="https://r-xla.github.io/anvl/logo.svg"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -120,70 +130,81 @@ jacobian() pulls back all of them at once, with vectorize()."><meta property="og
     </div>
 
     <div class="ref-description section level2">
-    <p>Evaluate <code>.f</code> at the arguments <code>...</code> and return its pullback: the function
-that takes a cotangent of the result and returns the corresponding cotangent
-back to the arguments, by reverse-mode automatic differentiation. That is
-the cotangent times the Jacobian of <code>.f</code>, the vector-Jacobian product.</p>
+    <p>Return a new function that evaluates <code>f</code> at its arguments and returns its
+pullback there: the function that takes a cotangent of the result and
+returns the corresponding cotangents of the arguments, by reverse-mode
+automatic differentiation. That is the cotangent times the Jacobian of <code>f</code>,
+the vector-Jacobian product.</p>
 <p>For \(f: \mathbb{R}^n \to \mathbb{R}^m\), whose Jacobian
 \(J_f(x)\) at \(x\) is the \(m \times n\) matrix of
 the derivatives \(\partial f_i / \partial x_j\), the
 pullback at \(x\) is the linear map
 $$w \mapsto J_f(x)^\top w$$
 from a cotangent \(w \in \mathbb{R}^m\) of the result to the
-gradient of the weighted sum \(\sum_i w_i f_i(x)\). With
-the \(i\)-th unit vector as \(w\), it gives the \(i\)-th row
-of the Jacobian.</p><ul><li><p><code>pullback()</code> returns only the pullback.</p></li>
-<li><p><code>value_and_pullback()</code> returns both the result of <code>.f</code> and its pullback.</p></li>
-</ul><p><code>.f</code> runs once, when <code>pullback()</code> is called. The pullback can be called more
-than once, e.g. with every unit vector to build a Jacobian row by row.
-<code><a href="jacobian.html">jacobian()</a></code> pulls back all of them at once, with <code><a href="vectorize.html">vectorize()</a></code>.</p>
+gradient of the weighted sum \(\sum_i w_i f_i(x)\): so
+<code>pullback(f)(x)(w)</code> computes \(J_f(x)^\top w\). With the
+\(i\)-th unit vector as \(w\), it gives the \(i\)-th row of
+the Jacobian. <code><a href="gradient.html">gradient()</a></code> is the pullback of a function with a scalar
+result applied to 1: <code>gradient(f)(x)</code> is <code>pullback(f)(x)(1)</code>.</p><ul><li><p><code>pullback()</code> returns a function that returns only the pullback.</p></li>
+<li><p><code>value_and_pullback()</code> returns a function that returns both the result of
+<code>f</code> and its pullback.</p></li>
+</ul><p><code>f</code> runs once per call of the function <code>pullback()</code> returns. The pullback
+can be called more than once, e.g. with every unit vector to build a
+Jacobian row by row. <code><a href="jacobian.html">jacobian()</a></code> pulls back all of them at once, with
+<code><a href="vectorize.html">vectorize()</a></code>.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pullback</span><span class="op">(</span><span class="va">.f</span>, <span class="va">...</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">pullback</span><span class="op">(</span><span class="va">f</span>, wrt <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">value_and_pullback</span><span class="op">(</span><span class="va">.f</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">value_and_pullback</span><span class="op">(</span><span class="va">f</span>, wrt <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg--f">.f<a class="anchor" aria-label="anchor" href="#arg--f"></a></dt>
+<dl><dt id="arg-f">f<a class="anchor" aria-label="anchor" href="#arg-f"></a></dt>
 <dd><p>(<code>function</code>)<br>
 Function to differentiate. It can return any (nested) list of arrays.</p></dd>
 
 
-<dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>(any)<br>
-The arguments to evaluate <code>.f</code> at, matched to its formals as in a call of
-<code>.f</code>.</p></dd>
+<dt id="arg-wrt">wrt<a class="anchor" aria-label="anchor" href="#arg-wrt"></a></dt>
+<dd><p>(<code>character</code> | <code>integer</code> | <code>NULL</code>)<br>
+Names or positions of the arguments to compute the cotangents of, as in
+<code><a href="gradient.html">gradient()</a></code>: at call time, each of them must be a float array with a
+data type, or a list of such. If <code>NULL</code> (the default), the cotangent of
+every float array among the arguments is computed, and the other
+arguments are held fixed.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>For <code>pullback()</code>, the pullback (<code>function</code>); for <code>value_and_pullback()</code>,
-<code>list(value = , pullback = )</code>: the return value of <code>.f</code>, and its pullback.</p>
+    <p>(<code>function</code>)<br>
+Has the same formals as <code>f</code> and must be called inside <code><a href="jit.html">jit()</a></code>: it
+evaluates <code>f</code> at its arguments. For <code>pullback()</code>, it returns the pullback
+(<code>function</code>); for <code>value_and_pullback()</code>, <code>list(value = , pullback = )</code>:
+the return value of <code>f</code>, and its pullback.</p>
 <p>The pullback takes one argument, <code>cotangent</code>, structured like the value
-of <code>.f</code>, with an array of the same shape and data type for each float
+of <code>f</code>, with an array of the same shape and data type for each float
 array of it; an R value takes the data type of its array. <code>NULL</code> in place
 of an array – or of a whole part of the value – stands for zeros. An
 array of the value that is not a float has no cotangent, and gets <code>NULL</code>.</p>
-<p>The pullback returns a named <code>list</code> with the cotangent of each argument,
-structured like that argument, as <code><a href="gradient.html">gradient()</a></code> does. An argument <code>.f</code>
-takes through its <code>...</code> keeps the name it was passed under: name it in
-the call to read its cotangent by name. One that is not a float array –
-an integer or boolean array, an R value such as <code>3</code>, a random state – is
+<p>The pullback returns a named <code>list</code> with the cotangent of each argument
+(or of each argument in <code>wrt</code>), structured like that argument, as
+<code><a href="gradient.html">gradient()</a></code> does. An argument <code>f</code> takes through its <code>...</code> keeps the
+name it was passed under: name it in the call to read its cotangent by
+name. With <code>wrt = NULL</code>, an argument that is not a float array – an
+integer or boolean array, an R value such as <code>3</code>, a random state – is
 held fixed, and gets <code>NULL</code> in place of a cotangent, as does each such
 part of a list.</p>
-<p>Like <code><a href="gradient.html">gradient()</a></code>, <code>pullback()</code> must be called inside <code><a href="jit.html">jit()</a></code>. The
-pullback must be called in the same function, or in a function traced
-inside it, such as a branch of <code><a href="nv_if.html">nv_if()</a></code>.</p>
+<p>The pullback must be called in the function it was made in, or in a
+function traced inside it, such as a branch of <code><a href="nv_if.html">nv_if()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p>the <a href="https://r-xla.github.io/anvl/articles/autodiff.html">Automatic Differentiation</a> article, <code><a href="gradient.html">gradient()</a></code></p></div>
+    <div class="dont-index"><p>the <a href="https://r-xla.github.io/anvl/articles/autodiff.html">Automatic Differentiation</a> article, <code><a href="gradient.html">gradient()</a></code>, <code><a href="pushforward.html">pushforward()</a></code></p></div>
     </div>
 
     <div class="section level2">
@@ -192,7 +213,7 @@ inside it, such as a branch of <code><a href="nv_if.html">nv_if()</a></code>.</p
 <span class="r-in"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">5</span>, <span class="fl">6</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># cotangent * y and cotangent * x</span></span></span>
-<span class="r-in"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="va">ct</span><span class="op">)</span> <span class="fu">pullback</span><span class="op">(</span><span class="va">f</span>, <span class="va">x</span>, <span class="va">y</span><span class="op">)</span><span class="op">(</span><span class="va">ct</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="va">ct</span><span class="op">)</span> <span class="fu">pullback</span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span><span class="op">)</span><span class="op">(</span><span class="va">ct</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">g</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="fu"><a href="AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $x</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> AnvlArray</span>
@@ -209,9 +230,9 @@ inside it, such as a branch of <code><a href="nv_if.html">nv_if()</a></code>.</p
 <span class="r-out co"><span class="r-pr">#&gt;</span> [ CPUf32{3} ] </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># the value of `f` together with its pullback</span></span></span>
+<span class="r-in"><span><span class="co"># only the cotangent of `x`, together with the value of `f`</span></span></span>
 <span class="r-in"><span><span class="va">h</span> <span class="op">&lt;-</span> <span class="fu"><a href="jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="va">ct</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu">value_and_pullback</span><span class="op">(</span><span class="va">f</span>, <span class="va">x</span>, <span class="va">y</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">out</span> <span class="op">&lt;-</span> <span class="fu">value_and_pullback</span><span class="op">(</span><span class="va">f</span>, wrt <span class="op">=</span> <span class="st">"x"</span><span class="op">)</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>value <span class="op">=</span> <span class="va">out</span><span class="op">$</span><span class="va">value</span>, x <span class="op">=</span> <span class="va">out</span><span class="op">$</span><span class="fu">pullback</span><span class="op">(</span><span class="va">ct</span><span class="op">)</span><span class="op">$</span><span class="va">x</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">h</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="fu"><a href="AnvlArray.html">nv_array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
@@ -233,7 +254,7 @@ inside it, such as a branch of <code><a href="nv_if.html">nv_if()</a></code>.</p
 <span class="r-in"><span><span class="co"># a result with several parts: `NULL` is the cotangent of one that does not</span></span></span>
 <span class="r-in"><span><span class="co"># matter</span></span></span>
 <span class="r-in"><span><span class="va">stats</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>total <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, squares <span class="op">=</span> <span class="va">x</span><span class="op">^</span><span class="fl">2L</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">dtotal</span> <span class="op">&lt;-</span> <span class="fu"><a href="jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu">pullback</span><span class="op">(</span><span class="va">stats</span>, <span class="va">x</span><span class="op">)</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>total <span class="op">=</span> <span class="fl">1</span>, squares <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">dtotal</span> <span class="op">&lt;-</span> <span class="fu"><a href="jit.html">jit</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu">pullback</span><span class="op">(</span><span class="va">stats</span><span class="op">)</span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>total <span class="op">=</span> <span class="fl">1</span>, squares <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">dtotal</span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $x</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> AnvlArray</span>
