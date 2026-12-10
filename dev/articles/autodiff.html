@@ -273,7 +273,7 @@ forward mode when <span class="math inline">\(n \ll m\)</span>.</p>
 <p><code><a href="../reference/jacobian.html">jacobian()</a></code> computes the whole Jacobian of a function
 either way. It returns a function of the same arguments, whose result
 has a block for each argument, of the shape of the result followed by
-that of the argument. With <code>mode = "backward"</code> (the default)
+that of the argument. With <code>mode = "reverse"</code> (the default)
 it pulls back a unit cotangent for every element of the result, and with
 <code>mode = "forward"</code> it pushes forward a unit tangent for every
 element of the arguments, all of them at once with

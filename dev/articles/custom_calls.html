@@ -134,37 +134,17 @@ reasons or to exercise more control over the implementation. This is
 what so-called <em>custom calls</em> are for. Here, we cover the CPU
 case, and <a href="custom_calls_cuda.html">Custom Calls on CUDA</a>
 focuses on the GPU case.</p>
-<p>The StableHLO operations operate on whole arrays. Loops are supported
-via <code><a href="../reference/prim_while.html">prim_while()</a></code>, and scalars are available as
-<code><a href="../reference/AnvlArray.html">nv_scalar()</a></code>, but a StableHLO loop over scalars has a very
-different performance profile than an actual C/C++ or CUDA loop. A
-StableHLO <code>while</code> does not run its body once per element of
-an array: it runs it once per <em>iteration</em>, on the whole
-loop-carried state, for as long as its condition returns
-<code>TRUE</code> (<a href="https://openxla.org/stablehlo/spec#while" class="external-link">StableHLO spec</a>).
-Written over the whole array, a loop whose length depends on the element
-– a series summed until it converges, a continued fraction, a root
-search, rejection sampling – therefore makes every element go round as
-often as the slowest one needs. XLA lowers a compiled program into a
-sequence of <em>thunks</em>, units of work that its runtime executes one
-after the other, with control flow such as a loop among them (<a href="https://openxla.org/xla/hlo_to_thunks" class="external-link">XLA docs</a>). In a
-simplified view, the body of the loop becomes a compiled unit of its
-own, which the runtime invokes anew after checking the condition on
-every iteration. That loop control costs time on every iteration where a
-C/C++ loop spends a few instructions per iteration. A loop that handles
-one element at a time pays this cost per element. It also gives up SIMD:
-a body that works on one scalar has nothing to vectorize, while a
-<code>while</code> over a whole array vectorizes each step. On CUDA the
-situation is even worse: every iteration is at least one kernel launch,
-and a kernel launch costs on the order of microseconds, where an
-iteration of a loop inside a kernel costs nanoseconds. In C/C++, by
-contrast, each element stops when it is done. Custom calls can also be
-advantageous when the computation does operate on arrays but involves
-hundreds or thousands of small operations. There, XLA is not the
-problem, but instead the trace-time overhead in R becomes significant.
-Finally, for common operations, such as linear algebra primitives,
-hyper-optimized routines exist in LAPACK or cuSOLVER and a generic
-compiler like XLA cannot match their performance.</p>
+<p>Generally, there are a few reasons why one might want to add a custom
+call, some of which are:</p>
+<ol style="list-style-type: decimal">
+<li>Loops over arrays elements in StableHLO are slow. While it can be
+implemented via <code><a href="../reference/prim_while.html">prim_while()</a></code>, the performance profile of
+the resulting program is very ddifferent from a C/C++ or CUDA loop.</li>
+<li>The XLA compiler heuristics fail, affecting either the compile time
+and/or the runtime of the resulting binary.</li>
+<li>The algorithm involves hundres to thousands of small operations,
+which makes the tracing (which happens in R) slow.</li>
+</ol>
 <p>The price of a custom call over composing a function of existing
 primitives is that anvl does not know how to compute its derivative.
 Also, the custom call cannot be fused with the surrounding StableHLO

@@ -9,20 +9,20 @@
 every element of its value with respect to every element of its arguments.
 f can return an array or a (nested) list of arrays. The returned function
 has the same signature as f.
-mode says how the Jacobian is computed. &quot;backward&quot; pulls back a unit
+mode says how the Jacobian is computed. &quot;reverse&quot; pulls back a unit
 cotangent for every element of the value (see pullback()), and
 &quot;forward&quot; pushes forward a unit tangent for every element of the
 arguments in wrt (see pushforward()), all of them at once with
-vectorize(). So &quot;backward&quot; is the cheaper one for a value with fewer
+vectorize(). So &quot;reverse&quot; is the cheaper one for a value with fewer
 elements than the arguments, and &quot;forward&quot; for one with more."><meta property="og:description" content="Return a new function that computes the Jacobian of f: the derivative of
 every element of its value with respect to every element of its arguments.
 f can return an array or a (nested) list of arrays. The returned function
 has the same signature as f.
-mode says how the Jacobian is computed. &quot;backward&quot; pulls back a unit
+mode says how the Jacobian is computed. &quot;reverse&quot; pulls back a unit
 cotangent for every element of the value (see pullback()), and
 &quot;forward&quot; pushes forward a unit tangent for every element of the
 arguments in wrt (see pushforward()), all of them at once with
-vectorize(). So &quot;backward&quot; is the cheaper one for a value with fewer
+vectorize(). So &quot;reverse&quot; is the cheaper one for a value with fewer
 elements than the arguments, and &quot;forward&quot; for one with more."><meta property="og:image" content="https://r-xla.github.io/anvl/logo.svg"><meta name="robots" content="noindex"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -104,17 +104,17 @@ elements than the arguments, and &quot;forward&quot; for one with more."><meta p
 every element of its value with respect to every element of its arguments.
 <code>f</code> can return an array or a (nested) list of arrays. The returned function
 has the same signature as <code>f</code>.</p>
-<p><code>mode</code> says how the Jacobian is computed. <code>"backward"</code> pulls back a unit
+<p><code>mode</code> says how the Jacobian is computed. <code>"reverse"</code> pulls back a unit
 cotangent for every element of the value (see <code><a href="pullback.html">pullback()</a></code>), and
 <code>"forward"</code> pushes forward a unit tangent for every element of the
 arguments in <code>wrt</code> (see <code><a href="pushforward.html">pushforward()</a></code>), all of them at once with
-<code><a href="vectorize.html">vectorize()</a></code>. So <code>"backward"</code> is the cheaper one for a value with fewer
+<code><a href="vectorize.html">vectorize()</a></code>. So <code>"reverse"</code> is the cheaper one for a value with fewer
 elements than the arguments, and <code>"forward"</code> for one with more.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">jacobian</span><span class="op">(</span><span class="va">f</span>, wrt <span class="op">=</span> <span class="cn">NULL</span>, mode <span class="op">=</span> <span class="st">"backward"</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">jacobian</span><span class="op">(</span><span class="va">f</span>, wrt <span class="op">=</span> <span class="cn">NULL</span>, mode <span class="op">=</span> <span class="st">"reverse"</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -135,7 +135,7 @@ float arrays in that case.</p></dd>
 
 
 <dt id="arg-mode">mode<a class="anchor" aria-label="anchor" href="#arg-mode"></a></dt>
-<dd><p>(<code>character(1)</code>)<br><code>"backward"</code> (the default) or <code>"forward"</code>: how to compute the Jacobian,
+<dd><p>(<code>character(1)</code>)<br><code>"reverse"</code> (the default) or <code>"forward"</code>: how to compute the Jacobian,
 see Description.</p></dd>
 
 </dl></div>

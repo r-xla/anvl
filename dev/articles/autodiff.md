@@ -159,8 +159,8 @@ therefore cheaper when \\n \gg m\\, and forward mode when \\n \ll m\\.
 computes the whole Jacobian of a function either way. It returns a
 function of the same arguments, whose result has a block for each
 argument, of the shape of the result followed by that of the argument.
-With `mode = "backward"` (the default) it pulls back a unit cotangent
-for every element of the result, and with `mode = "forward"` it pushes
+With `mode = "reverse"` (the default) it pulls back a unit cotangent for
+every element of the result, and with `mode = "forward"` it pushes
 forward a unit tangent for every element of the arguments, all of them
 at once with
 [`vectorize()`](https://r-xla.github.io/anvl/dev/reference/vectorize.md):

@@ -8,13 +8,13 @@
 </script><script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Hessians — hessian"><meta name="description" content="Return a new function that computes the Hessian of f, a function that
 returns a single float scalar: its second derivatives with respect to
 every two elements of its arguments. It is the jacobian() of the
-gradient() of f, forward-over-reverse: the gradient in backward mode,
+gradient() of f, forward-over-reverse: the gradient in reverse mode,
 and its Jacobian in forward mode, vectorized over a unit tangent for every
 element of the arguments. The returned function has the same signature as
 f."><meta property="og:description" content="Return a new function that computes the Hessian of f, a function that
 returns a single float scalar: its second derivatives with respect to
 every two elements of its arguments. It is the jacobian() of the
-gradient() of f, forward-over-reverse: the gradient in backward mode,
+gradient() of f, forward-over-reverse: the gradient in reverse mode,
 and its Jacobian in forward mode, vectorized over a unit tangent for every
 element of the arguments. The returned function has the same signature as
 f."><meta property="og:image" content="https://r-xla.github.io/anvl/logo.svg"><meta name="robots" content="noindex"></head><body>
@@ -97,7 +97,7 @@ f."><meta property="og:image" content="https://r-xla.github.io/anvl/logo.svg"><m
     <p>Return a new function that computes the Hessian of <code>f</code>, a function that
 returns a single float scalar: its second derivatives with respect to
 every two elements of its arguments. It is the <code><a href="jacobian.html">jacobian()</a></code> of the
-<code><a href="gradient.html">gradient()</a></code> of <code>f</code>, forward-over-reverse: the gradient in backward mode,
+<code><a href="gradient.html">gradient()</a></code> of <code>f</code>, forward-over-reverse: the gradient in reverse mode,
 and its Jacobian in forward mode, vectorized over a unit tangent for every
 element of the arguments. The returned function has the same signature as
 <code>f</code>.</p>

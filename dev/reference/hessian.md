@@ -6,7 +6,7 @@ every two elements of its arguments. It is the
 [`jacobian()`](https://r-xla.github.io/anvl/dev/reference/jacobian.md)
 of the
 [`gradient()`](https://r-xla.github.io/anvl/dev/reference/gradient.md)
-of `f`, forward-over-reverse: the gradient in backward mode, and its
+of `f`, forward-over-reverse: the gradient in reverse mode, and its
 Jacobian in forward mode, vectorized over a unit tangent for every
 element of the arguments. The returned function has the same signature
 as `f`.

@@ -5,7 +5,7 @@ of every element of its value with respect to every element of its
 arguments. `f` can return an array or a (nested) list of arrays. The
 returned function has the same signature as `f`.
 
-`mode` says how the Jacobian is computed. `"backward"` pulls back a unit
+`mode` says how the Jacobian is computed. `"reverse"` pulls back a unit
 cotangent for every element of the value (see
 [`pullback()`](https://r-xla.github.io/anvl/dev/reference/pullback.md)),
 and `"forward"` pushes forward a unit tangent for every element of the
@@ -13,13 +13,13 @@ arguments in `wrt` (see
 [`pushforward()`](https://r-xla.github.io/anvl/dev/reference/pushforward.md)),
 all of them at once with
 [`vectorize()`](https://r-xla.github.io/anvl/dev/reference/vectorize.md).
-So `"backward"` is the cheaper one for a value with fewer elements than
+So `"reverse"` is the cheaper one for a value with fewer elements than
 the arguments, and `"forward"` for one with more.
 
 ## Usage
 
 ``` r
-jacobian(f, wrt = NULL, mode = "backward")
+jacobian(f, wrt = NULL, mode = "reverse")
 ```
 
 ## Arguments
@@ -42,8 +42,8 @@ jacobian(f, wrt = NULL, mode = "backward")
 - mode:
 
   (`character(1)`)  
-  `"backward"` (the default) or `"forward"`: how to compute the
-  Jacobian, see Description.
+  `"reverse"` (the default) or `"forward"`: how to compute the Jacobian,
+  see Description.
 
 ## Value
 

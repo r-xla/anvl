@@ -140,7 +140,18 @@
 <li>
 <strong>Compilation.</strong> {anvl} converts R functions into an optimized program via XLA – the same compiler that powers JAX and TensorFlow. Due to the compilation step, resulting programs can be faster compared to implementing them in <a href="https://torch.mlverse.org" class="external-link">{torch}</a>.</li>
 <li>
-<strong>Function transformation.</strong> Programmatically derive new functions from existing ones. Automatic differentiation returns the derivative of a function as another R function – in reverse mode via <code><a href="reference/pullback.html">pullback()</a></code>, in forward mode via <code><a href="reference/pushforward.html">pushforward()</a></code> – and <code><a href="reference/vectorize.html">vectorize()</a></code> maps a function written for a single instance over a whole batch.</li>
+<strong>Function transformation.</strong> Programmatically derive new functions from existing ones:
+<ul>
+<li>
+<em>Reverse-mode AD</em> via <a href="https://r-xla.github.io/anvl/reference/pullback.html"><code>pullback()</code></a>, <a href="https://r-xla.github.io/anvl/reference/gradient.html"><code>gradient()</code></a> and <a href="https://r-xla.github.io/anvl/reference/jacobian.html"><code>jacobian(f, mode = "reverse")</code></a>.</li>
+<li>
+<em>Forward-mode AD</em> via <a href="https://r-xla.github.io/anvl/reference/pushforward.html"><code>pushforward()</code></a> and <a href="https://r-xla.github.io/anvl/reference/jacobian.html"><code>jacobian(f, mode = "forward")</code></a>.</li>
+<li>
+<em>Higher-order AD</em> via <a href="https://r-xla.github.io/anvl/reference/hessian.html"><code>hessian()</code></a>.</li>
+<li>
+<em>Vectorized map</em> via <a href="https://r-xla.github.io/anvl/reference/vectorize.html"><code>vectorize()</code></a>.</li>
+</ul>
+</li>
 <li>
 <strong>Hardware portability.</strong> The same code runs on CPU or GPU.</li>
 </ul>
@@ -192,7 +203,7 @@
 <span><span class="co">#&gt; AnvlArray</span></span>
 <span><span class="co">#&gt;  3</span></span>
 <span><span class="co">#&gt; [ CPUf32{} ]</span></span></code></pre></div>
-<p>By default, floats use <code>f32</code> precision in {anvl} because of its speed advantage on GPUs. Changing this default to double-precision is possible via the <code>anvl.default_dtypes</code> option:</p>
+<p>By default, floats use <code>f32</code> precision in {anvl} because of its speed advantage on GPUs. Changing this default to double precision is possible via the <code>anvl.default_dtypes</code> option:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/local_default_dtypes.html">with_default_dtypes</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>float <span class="op">=</span> <span class="st">"f64"</span><span class="op">)</span>, <span class="op">{</span></span>
 <span>  <span class="fu"><a href="reference/nv_add.html">nv_add</a></span><span class="op">(</span><span class="va">pi</span>, <span class="fl">1</span><span class="op">)</span></span>

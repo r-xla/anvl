@@ -40,7 +40,7 @@
   result.
 - New
   [`jacobian()`](https://r-xla.github.io/anvl/dev/reference/jacobian.md)
-  computes the Jacobian of a function, in backward or forward mode
+  computes the Jacobian of a function, in reverse or forward mode
   (`mode`), and
   [`hessian()`](https://r-xla.github.io/anvl/dev/reference/hessian.md)
   its Hessian, forward-over-reverse.

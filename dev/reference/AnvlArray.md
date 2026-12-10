@@ -281,8 +281,8 @@ nv_scalar(3.14)
 # an uninitialized 2x3 array (contents are unspecified)
 nv_empty(shape = c(2L, 3L), dtype = "f32")
 #> AnvlArray
-#>  1.4013e-44 7.0065e-45 1.1210e-44
-#>        -nan 4.2039e-45 1.2612e-44
+#>  -2.9330e+16 -2.9330e+16 -2.9330e+16
+#>   3.5802e-41  3.5802e-41  3.5802e-41
 #> [ CPUf32{2,3} ] 
 
 # --- Extractors ---
