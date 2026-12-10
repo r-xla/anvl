@@ -423,10 +423,13 @@ Each rule of each primitive should be tested. Tests are organized as:
   differentiate), and each entry is checked against the pullback: every
   element of the tangent `J t` against `<J^T e_i, t>`, and
   forward-over-reverse against reverse-over-reverse (the Hessian is
-  symmetric). A rule derived from a tag (`"elementwise"`, `"linear"` or
-  `"bilinear"`) needs no entry: one example of each (`prim_mul`,
-  `prim_concatenate`, `prim_dot_general`) checks the derivation itself.
-  torch has no forward mode to compare with.
+  symmetric). A primitive without a pullback rule
+  ([`prim_while()`](https://r-xla.github.io/anvl/dev/reference/prim_while.md))
+  is checked against the pullback of a `reference` that computes the
+  same without it. A rule derived from a tag (`"elementwise"`,
+  `"linear"` or `"bilinear"`) needs no entry: one example of each
+  (`prim_mul`, `prim_concatenate`, `prim_dot_general`) checks the
+  derivation itself. torch has no forward mode to compare with.
 - `tests/testthat/test-primitives-vectorize.R` – every vectorize rule
   through `autotest_vectorize()` (`helper-vectorize.R`), which compares
   against applying the primitive slice by slice

@@ -88,7 +88,10 @@
   [`prim_triangular_solve()`](https://r-xla.github.io/anvl/dev/reference/prim_triangular_solve.md)
   already do.
 - [`gradient()`](https://r-xla.github.io/anvl/dev/reference/gradient.md)
-  differentiates a batched Cholesky decomposition or triangular solve.
+  and
+  [`pushforward()`](https://r-xla.github.io/anvl/dev/reference/pushforward.md)
+  differentiate a batched Cholesky or LU decomposition or triangular
+  solve.
 - [`safetensors::safe_save_file()`](https://mlverse.github.io/safetensors/reference/safe_save_file.html)
   writes `AnvlArray`s, and
   `safetensors::safe_load_file(framework = "anvl")` reads them.

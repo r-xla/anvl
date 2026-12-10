@@ -42,6 +42,10 @@ is `shape(x)`, and `...` its batch axes.
 
 - `stablehlo`
 
+- `pullback`
+
+- `pushforward`
+
 - `vectorize`
 
 ## StableHLO
@@ -52,6 +56,12 @@ Lowers to a `"lu"`
 followed by a
 [`hlo_while()`](https://r-xla.github.io/stablehlo/reference/hlo_while.html)
 loop that converts `pivots` to `permutation` in-graph.
+
+## References
+
+de Hoog F, Anderssen R, Lukas M (2011). “Differentiation of matrix
+functionals using triangular factorization.” *Mathematics of
+Computation*, **80**(275), 1585–1600.
 
 ## See also
 

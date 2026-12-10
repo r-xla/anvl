@@ -50,6 +50,8 @@ after the loop terminates.
 
 - `quickr`
 
+- `pushforward`
+
 - `vectorize`
 
 ## StableHLO

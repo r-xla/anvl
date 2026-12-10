@@ -110,7 +110,7 @@
 <li>
 <code><a href="../reference/prim_qr.html">prim_qr()</a></code>, <code><a href="../reference/prim_lu.html">prim_lu()</a></code>, <code><a href="../reference/prim_svd.html">prim_svd()</a></code> and <code><a href="../reference/prim_eigh.html">prim_eigh()</a></code>, and with them <code><a href="../reference/nv_qr.html">nv_qr()</a></code>, <code><a href="../reference/nv_svd.html">nv_svd()</a></code> and <code><a href="../reference/nv_eigh.html">nv_eigh()</a></code>, take a batch of matrices, whose batch axes trail them, as <code><a href="../reference/prim_chol.html">prim_chol()</a></code> and <code><a href="../reference/prim_triangular_solve.html">prim_triangular_solve()</a></code> already do.</li>
 <li>
-<code><a href="../reference/gradient.html">gradient()</a></code> differentiates a batched Cholesky decomposition or triangular solve.</li>
+<code><a href="../reference/gradient.html">gradient()</a></code> and <code><a href="../reference/pushforward.html">pushforward()</a></code> differentiate a batched Cholesky or LU decomposition or triangular solve.</li>
 <li>
 <code><a href="https://mlverse.github.io/safetensors/reference/safe_save_file.html" class="external-link">safetensors::safe_save_file()</a></code> writes <code>AnvlArray</code>s, and <code>safetensors::safe_load_file(framework = "anvl")</code> reads them.</li>
 <li>The <code>"quickr"</code> backend accepts a raw payload in <code><a href="../reference/AnvlArray.html">nv_array()</a></code>.</li>

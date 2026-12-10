@@ -210,7 +210,7 @@ prim_mul[["stablehlo"]]
     ##     operands <- lapply(list(...), hlo_broadcast_scalar, output_types = output_types)
     ##     list(do.call(hlo_fn, c(unname(operands), list(output_types = output_types))))
     ## }
-    ## <environment: 0x5c61c7302aa8>
+    ## <environment: 0x5b08e5770068>
 
 The
 [`stablehlo()`](https://r-xla.github.io/anvl/dev/reference/stablehlo.md)
@@ -669,7 +669,7 @@ and
 – call the primitive anew, with functions that replay its sub-graphs the
 same way (`graph_vectorize_as()`). Every output of the call is batched,
 but inside a loop only the values the loop carries from a batched one
-are: `carry_batched()` follows the body until no more of them become
+are: `carry_closure()` follows the body until no more of them become
 batched, so that, e.g., a counter that no argument mapped over reaches
 keeps the condition the same for every slice. A condition that is
 batched nonetheless runs the loop until it fails for every slice,

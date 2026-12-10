@@ -93,7 +93,7 @@ The first two axes form the matrix, and any trailing axes are batch axes."><meta
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.svg" class="logo" alt=""><h1>Primitive LU Decomposition</h1>
-      <small class="dont-index">Source: <a href="https://github.com/r-xla/anvl/blob/main/R/primitives.R" class="external-link"><code>R/primitives.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/r-xla/anvl/blob/main/R/primitives.R" class="external-link"><code>R/primitives.R</code></a>, <a href="https://github.com/r-xla/anvl/blob/main/R/rules-pullback.R" class="external-link"><code>R/rules-pullback.R</code></a></small>
       <div class="d-none name"><code>prim_lu.Rd</code></div>
     </div>
 
@@ -140,6 +140,8 @@ that same data type, a permutation vector for \(P\) such that
 
 
 <ul><li><p><code>stablehlo</code></p></li>
+<li><p><code>pullback</code></p></li>
+<li><p><code>pushforward</code></p></li>
 <li><p><code>vectorize</code></p></li>
 </ul></div>
     <div class="section level2">
@@ -150,6 +152,12 @@ that same data type, a permutation vector for \(P\) such that
 CPU and cuSOLVER on CUDA) for <code>LU</code> and <code>pivots</code>, followed by a
 <code><a href="https://r-xla.github.io/stablehlo/reference/hlo_while.html" class="external-link">hlo_while()</a></code> loop that converts <code>pivots</code> to <code>permutation</code>
 in-graph.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>de Hoog F, Anderssen R, Lukas M (2011).
+“Differentiation of matrix functionals using triangular factorization.”
+<em>Mathematics of Computation</em>, <b>80</b>(275), 1585–1600.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

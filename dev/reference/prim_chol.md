@@ -41,6 +41,8 @@ that is not positive definite factors to `NaN`.
 
 - `pullback`
 
+- `pushforward`
+
 - `vectorize`
 
 ## StableHLO

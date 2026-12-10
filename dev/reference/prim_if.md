@@ -49,6 +49,8 @@ both branches share.
 
 - `pullback`
 
+- `pushforward`
+
 - `vectorize`
 
 ## StableHLO

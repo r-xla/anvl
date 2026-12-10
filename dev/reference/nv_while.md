@@ -49,6 +49,9 @@ time, so there is no static size for the per-iteration states the
 backward pass needs.
 [`nv_scan()`](https://r-xla.github.io/anvl/dev/reference/nv_scan.md),
 whose number of steps is static, is differentiable.
+[`pushforward()`](https://r-xla.github.io/anvl/dev/reference/pushforward.md)
+differentiates a while loop as well: forward mode carries the tangents
+along with the state, and needs nothing of earlier iterations.
 
 ## See also
 

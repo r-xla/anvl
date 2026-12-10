@@ -69,6 +69,8 @@ Has `b`'s shape and the data type `a` and `b` agreed on.
 
 - `pullback`
 
+- `pushforward`
+
 - `vectorize`
 
 ## StableHLO

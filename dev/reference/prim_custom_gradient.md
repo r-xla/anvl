@@ -83,6 +83,14 @@ cannot differentiate with respect to those, as `rule` only gives the
 gradient with respect to `args`. Pass such a value through `args`
 instead.
 
+`rule` replaces reverse mode only:
+[`pushforward()`](https://r-xla.github.io/anvl/dev/reference/pushforward.md)
+differentiates the operations of `fn`, with respect to `args` and to
+what `fn` closes over alike. The tangent is computed with those
+operations, so
+[`gradient()`](https://r-xla.github.io/anvl/dev/reference/gradient.md)
+of it differentiates them in reverse mode, not `rule`.
+
 ## Implemented Rules
 
 - `stablehlo`
@@ -90,6 +98,8 @@ instead.
 - `quickr`
 
 - `pullback`
+
+- `pushforward`
 
 - `vectorize`
 
