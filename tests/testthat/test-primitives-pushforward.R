@@ -27,6 +27,31 @@ shaped <- function(values, shape) {
   if (length(shape)) array(values, shape) else values
 }
 
+# A sampler of a batch of matrices -- the first two axes of the shape form the
+# matrix, any trailing ones are batch axes -- each drawn by `draw(rows, cols)`.
+matrices <- function(draw) {
+  function(shape) {
+    each <- lapply(seq_len(prod(shape[-(1:2)])), \(i) draw(shape[[1L]], shape[[2L]]))
+    array(unlist(each), shape)
+  }
+}
+symmetric <- function() {
+  matrices(\(n, cols) {
+    x <- matrix(rnorm(n * n), n)
+    x + t(x)
+  })
+}
+positive_definite <- function() {
+  matrices(\(n, cols) {
+    x <- matrix(rnorm(n * n), n)
+    tcrossprod(x) + diag(n)
+  })
+}
+# the triangles of which are well-conditioned
+diagonally_dominant <- function() {
+  matrices(\(n, cols) matrix(runif(n * n, -1, 1), n) + diag(n + 1L, n))
+}
+
 # `x`, an R array or number, as an array of data type `dtype`.
 anvl_array <- function(x, dtype) {
   if (is.null(dim(x))) nv_scalar(x, dtype = dtype) else nv_array(x, dtype = dtype)
@@ -148,7 +173,37 @@ pushforward_cases <- list(
   "scatter/sub" = scatter_rows_case(c(4L, 2L, 4L), "sub"),
   "scatter/mul" = scatter_rows_case(c(4L, 2L, 9L), "mul", unique_indices = TRUE),
   "scatter/max" = scatter_rows_case(c(4L, 2L, 4L, 9L), "max"),
-  "scatter/min" = scatter_rows_case(c(4L, 2L, 4L), "min")
+  "scatter/min" = scatter_rows_case(c(4L, 2L, 4L), "min"),
+  # The pushforward rule of `prim_chol()` takes the factor as a function of the
+  # symmetric matrices, as its pullback rule does, so the directions are
+  # symmetric.
+  chol = pushforward_case(
+    list(x = positive_definite()),
+    shapes = list(x = c(3L, 3L, 2L)),
+    directions = list(x = symmetric()),
+    params = list(lower = TRUE)
+  ),
+  "chol/upper" = pushforward_case(
+    list(x = positive_definite()),
+    shapes = list(x = c(3L, 3L)),
+    directions = list(x = symmetric()),
+    params = list(lower = FALSE)
+  ),
+  triangular_solve = pushforward_case(
+    list(a = diagonally_dominant(), b = unif(-2, 2)),
+    shapes = list(a = c(3L, 3L, 2L), b = c(3L, 2L, 2L)),
+    params = list(left_side = TRUE, lower = TRUE, unit_diagonal = FALSE, transpose_a = FALSE)
+  ),
+  "triangular_solve/right" = pushforward_case(
+    list(a = diagonally_dominant(), b = unif(-2, 2)),
+    shapes = list(a = c(3L, 3L), b = c(2L, 3L)),
+    params = list(left_side = FALSE, lower = FALSE, unit_diagonal = TRUE, transpose_a = TRUE)
+  ),
+  "triangular_solve/upper" = pushforward_case(
+    list(a = diagonally_dominant(), b = unif(-2, 2)),
+    shapes = list(a = c(3L, 3L), b = c(3L, 2L)),
+    params = list(left_side = TRUE, lower = FALSE, unit_diagonal = FALSE, transpose_a = TRUE)
+  )
 )
 
 # Whether the pushforward rule of `prim` is derived from its tags: from its
@@ -348,6 +403,17 @@ describe("pushforward rules", {
       x
     })(x)
     expect_null(tangent)
+  })
+
+  it("of prim_chol count a tangent by its symmetric part, as its pullback rule does", {
+    withr::local_seed(1L)
+    x <- nv_array(positive_definite()(c(3L, 3L)), dtype = "f64")
+    dx <- normal()(c(3L, 3L))
+    for (lower in c(TRUE, FALSE)) {
+      along <- jit(function(x, dx) pushforward(\(x) prim_chol(x, lower = lower), x)(dx))
+      expected <- as_array(along(x, nv_array((dx + t(dx)) / 2, dtype = "f64")))
+      expect_equal(as_array(along(x, nv_array(dx, dtype = "f64"))), expected)
+    }
   })
 })
 
