@@ -52,19 +52,8 @@ There are three core ideas:
   implementing them in [{torch}](https://torch.mlverse.org).
 - **Function transformation.** Programmatically derive new functions
   from existing ones:
-  - *Reverse-mode AD* via
-    [`pullback()`](https://r-xla.github.io/anvl/reference/pullback.html),
-    [`gradient()`](https://r-xla.github.io/anvl/reference/gradient.html)
-    and
-    [`jacobian(f, mode = "reverse")`](https://r-xla.github.io/anvl/reference/jacobian.html).
-  - *Forward-mode AD* via
-    [`pushforward()`](https://r-xla.github.io/anvl/reference/pushforward.html)
-    and
-    [`jacobian(f, mode = "forward")`](https://r-xla.github.io/anvl/reference/jacobian.html).
-  - *Higher-order AD* via
-    [`hessian()`](https://r-xla.github.io/anvl/reference/hessian.html).
-  - *Vectorized map* via
-    [`vectorize()`](https://r-xla.github.io/anvl/reference/vectorize.html).
+  - *Forward and reverse-mode automatic differentiation*.
+  - *Vectorized map*
 - **Hardware portability.** The same code runs on CPU or GPU.
 
 Moreover, the package is designed to be extensible. As the package is
