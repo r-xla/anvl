@@ -1,6 +1,7 @@
 source(system.file("extra-tests", "torch-helpers.R", package = "anvl"))
 
 test_that("MLP forward and reverse", {
+  withr::local_seed(1L)
   relu <- function(x) (x + abs(x)) / 2
 
   mlp <- function(x, W1, b1, W2, b2, matmul) {
@@ -60,6 +61,7 @@ test_that("MLP forward and reverse", {
 })
 
 test_that("polynomial forward and reverse", {
+  withr::local_seed(1L)
   poly <- function(x) {
     x2 <- x * x
     x3 <- x2 * x
@@ -68,7 +70,9 @@ test_that("polynomial forward and reverse", {
     sum(x5)
   }
 
-  x_data <- array(rnorm(8, mean = 1, sd = 0.5), dim = 8L)
+  # The gradient 2 (x - 1) (2 x^2 - x + 2) vanishes at x = 1, where it cancels to a
+  # value that keeps no relative precision in f32.
+  x_data <- array(runif(8, min = 1.5, max = 2.5), dim = 8L)
   x_nv <- nv_array(x_data, dtype = "f32")
   x_torch <- torch::torch_tensor(x_data, dtype = torch::torch_float32(), requires_grad = TRUE)
 
