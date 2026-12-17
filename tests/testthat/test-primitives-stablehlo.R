@@ -1491,10 +1491,10 @@ describe("prim_poisson_series", {
   it("calls the kernel on the CPU and lowers the R implementation elsewhere", {
     g <- trace_fn(\(k, lambda) prim_poisson_series(k, lambda), list(nv_aval("f64", 3L), nv_aval("f64", integer())))
     cpu <- repr(stablehlo(g, platform = "cpu")[[1L]])
-    expect_match(cpu, "@anvl_poisson_series", fixed = TRUE)
+    expect_match(cpu, "@poisson_series", fixed = TRUE)
     expect_no_match(cpu, "stablehlo.while", fixed = TRUE)
     cuda <- repr(stablehlo(g, platform = "cuda")[[1L]])
-    expect_no_match(cuda, "anvl_poisson_series", fixed = TRUE)
+    expect_no_match(cuda, "@poisson_series", fixed = TRUE)
     expect_match(cuda, "stablehlo.while", fixed = TRUE)
   })
 

@@ -2245,9 +2245,9 @@ prim_clamp <- new_primitive(
 # share a float data type, and each is either a scalar or has the shape of the
 # result.
 #
-# On the CPU we use anvl's own kernel, `anvl_poisson_series` in src/. It sums
-# each element only as far as that element needs, and reduces XLA compile time.
-# On other platforms we lower `poisson_series()` in place instead.
+# On the CPU we use pjrt's `poisson_series` kernel. It sums each element only as
+# far as that element needs, and reduces XLA compile time. On other platforms we
+# lower `poisson_series()` in place instead.
 #
 # There is no pullback rule. Like the loop it replaces, this primitive is only
 # ever given inputs whose gradient has been stopped.

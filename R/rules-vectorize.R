@@ -14,6 +14,10 @@ local({
   }
 })
 
+# The Poisson series is elementwise too. It isn't tagged as such, because the tag
+# also brings a forward-mode rule that expects a pullback rule.
+prim_poisson_series[["vectorize"]] <- rule_vectorize()
+
 prim_transpose[["vectorize"]] <- rule_vectorize(params = list(perm = vec_axis_map()))
 prim_reshape[["vectorize"]] <- rule_vectorize(params = list(shape = vec_shape()))
 prim_static_slice[["vectorize"]] <- rule_vectorize(

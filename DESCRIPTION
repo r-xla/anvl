@@ -30,7 +30,7 @@ Imports:
     cli,
     fastmap,
     methods,
-    pjrt (>= 0.8.0.9004),
+    pjrt (>= 0.8.0.9006),
     rlang,
     stablehlo (>= 0.6.0.9001),
     withr,
@@ -44,9 +44,6 @@ Suggests:
     quickr (>= 0.3.0),
     safetensors (>= 0.2.0),
     testthat (>= 3.0.0)
-LinkingTo:
-    highway,
-    pjrt
 Remotes:
     r-xla/pjrt@develop,
     r-xla/stablehlo@develop
@@ -54,7 +51,6 @@ Additional_repositories: https://r-xla.r-universe.dev
 Config/testthat/edition: 3
 Config/Needs/website: Rcpp
 Encoding: UTF-8
-SystemRequirements: C++20
 Roxygen: list(markdown = TRUE)
 Collate:
     'aaa.R'
@@ -106,4 +102,4 @@ Collate:
     'stablehlo.R'
     'transformation.R'
     'zzz.R'
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.0

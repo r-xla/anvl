@@ -834,6 +834,23 @@ describe("prim_convolution", {
   })
 })
 
+describe("prim_poisson_series", {
+  it("vectorizes, also with a scalar operand", {
+    withr::local_seed(1L)
+    counts <- \(n) as.double(sample(0:20, n, replace = TRUE))
+    means <- \(n) stats::runif(n, 0.5, 20)
+    # The last axis is the batch axis, so a lambda of shape 3 is a scalar in each
+    # slice.
+    for (shp in list(c(2L, 3L), 3L)) {
+      autotest_vectorize(
+        prim_poisson_series,
+        k = rand_array(c(2L, 3L), sample = counts),
+        lambda = rand_array(shp, sample = means)
+      )
+    }
+  })
+})
+
 describe("prim_custom_gradient", {
   # x^3 * w with a hand-written derivative, without and with a forward pass
   cube <- function(x, w) {
